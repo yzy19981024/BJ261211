@@ -3,6 +3,9 @@ data/quotes.db
 data/backups/
 data/uploads/
 *.db
+*.db-wal
+*.db-shm
+.env
 *.sqlite
 *.sqlite3
 .venv/

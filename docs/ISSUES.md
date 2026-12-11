@@ -8,9 +8,7 @@
 
 ## Open
 
-- ISSUE-005 `[open]` [start_mac.command](../start_mac.command)、[check_environment.command](../check_environment.command)：Git 记录为 `100644`，macOS 双击 `.command` 可能无执行权限。下一步：授权后改为 `100755` 并实机确认。
 - ISSUE-007 `[open]` [database.py](../app/database.py#L144-L177)：旧库回填仍重复实现 `_num`/`_factor`/`_fmt` 和推荐公式，与 `pricing.py` 有漂移风险。下一步：单独重构并补迁移测试。
-- ISSUE-008 `[open]` [.gitignore](../.gitignore#L1-L8)：未忽略 `*.db-wal`、`*.db-shm` 和 `.env`；已用 `git check-ignore` 确认 WAL/SHM 不被忽略。下一步：补规则。
 - ISSUE-009 `[open]` [app.js](../static/app.js#L68)：历史按钮把 `encodeURIComponent` 结果拼进单引号内联 `onclick`，单引号未编码，存在存储型 XSS 风险。下一步：改为 `data-*` + 事件委托。
 - ISSUE-010 `[open]` [check_environment.py](../tools/check_environment.py#L95-L101)：`--repair` 未校验当前解释器是否项目 `.venv`，直接对系统 Python 运行可能改动全局环境。下一步：增加 `.venv` 校验。
 - ISSUE-011 `[open]` [app.js](../static/app.js#L160)：数据库列表固定 `limit=10000`，无分页；超过 1 万条显示不全。下一步：确认是否需要分页。
@@ -31,5 +29,7 @@
 - ISSUE-002 `[fixed]` [pricing.py](../app/services/pricing.py#L51-L62)、[pricing.py](../app/services/pricing.py#L81-L84)：市场价为 0 仍补算采购价；已改为不补算，推荐销售价格为空。
 - ISSUE-003 `[fixed]` [pricing.py](../app/services/pricing.py#L51-L62)：无法解析的采购价被覆盖；已保留原文。
 - ISSUE-004 `[fixed]` [app.js](../static/app.js#L74-L86)：复制改为 `参数名:参数值` 单行、字段间两个空格，支持 ↑/↓ 排序；失败不再误报成功。
+- ISSUE-005 `[fixed]` [start_mac.command](../start_mac.command)、[check_environment.command](../check_environment.command)：Git 模式已改为 `100755`；双击行为仍需实机确认。
 - ISSUE-006 `[fixed]` [GIT_START.md](../GIT_START.md#L5-L15)：远程已配置/已推送的过期说明已修正。
+- ISSUE-008 `[fixed]` [.gitignore](../.gitignore#L1-L10)：已补 `*.db-wal`、`*.db-shm`、`.env`。
 - ISSUE-019 `[fixed]` [index.html](../templates/index.html#L9-L11)、[style.css](../static/style.css#L1)：输入框恢复原有高度，仅取消多货号识别。

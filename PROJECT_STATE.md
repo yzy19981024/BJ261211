@@ -23,6 +23,7 @@ Updated: 2026-12-11
 - Market price 0 no longer infers purchase price or recommended price (including the legacy backfill condition); unparseable purchase text is preserved.
 - Copy text uses `参数名:参数值` fields on a single line separated by two spaces; copy fields can be reordered with up/down buttons.
 - Added two pricing-rule tests (market price 0, unparseable purchase price).
+- macOS `.command` launchers are now executable in Git; `.gitignore` covers `*.db-wal`, `*.db-shm`, and `.env`.
 - Verification in this iteration: Python 3.12.12 `.venv` with runtime requirements; 7/7 unit tests passed; `pip check` passed; app import passed; Python/JavaScript syntax checks passed. The app/server and database were not started.
 
 ## Verified environment (2026-12-11)
