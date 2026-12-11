@@ -1,0 +1,4 @@
+# 桌面封装依赖。PySide6 / PyInstaller 使用项目历史构建成功时的版本。
+-r requirements.txt
+PySide6==6.8.3
+PyInstaller==6.18.0
