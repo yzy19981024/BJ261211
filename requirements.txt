@@ -1,4 +1,4 @@
-# 运行环境基线：Python 3.11.x；以下核心依赖采用已知项目环境版本。
+# Runtime baseline: Python 3.11.x; core versions verified by the project.
 fastapi==0.167.0
 starlette==1.10.0
 pydantic==2.14.4

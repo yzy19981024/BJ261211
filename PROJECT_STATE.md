@@ -24,6 +24,7 @@ Updated: 2026-12-11
 - Copy text uses `参数名:参数值` fields on a single line separated by two spaces; copy fields can be reordered with up/down buttons.
 - Added two pricing-rule tests (market price 0, unparseable purchase price).
 - macOS `.command` launchers are now executable in Git; `.gitignore` covers `*.db-wal`, `*.db-shm`, and `.env`.
+- Windows CI fix: `requirements*.txt` comments are ASCII-only to avoid pip cp1252 decode failures; dependency versions are unchanged.
 - Verification in this iteration: Python 3.12.12 `.venv` with runtime requirements; 7/7 unit tests passed; `pip check` passed; app import passed; Python/JavaScript syntax checks passed. The app/server and database were not started.
 
 ## Verified environment (2026-12-11)

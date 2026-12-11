@@ -33,3 +33,4 @@
 - ISSUE-006 `[fixed]` [GIT_START.md](../GIT_START.md#L5-L15)：远程已配置/已推送的过期说明已修正。
 - ISSUE-008 `[fixed]` [.gitignore](../.gitignore#L1-L10)：已补 `*.db-wal`、`*.db-shm`、`.env`。
 - ISSUE-019 `[fixed]` [index.html](../templates/index.html#L9-L11)、[style.css](../static/style.css#L1)：输入框恢复原有高度，仅取消多货号识别。
+- ISSUE-020 `[fixed]` [requirements.txt](../requirements.txt)、[requirements-desktop.txt](../requirements-desktop.txt)：中文注释导致 Windows pip 以 cp1252 读取时报 `UnicodeDecodeError`；已改为 ASCII 注释，依赖版本未变。
