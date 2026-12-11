@@ -15,7 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-15
+          # macos-15 arm64 曾长时间排队后被取消；macos-14 仍为 Apple Silicon。
+          - runner: macos-14
             arch: arm64
           - runner: macos-15-intel
             arch: x86_64
