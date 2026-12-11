@@ -37,6 +37,7 @@
 - ISSUE-024 `[fixed]` [desktop.py](../desktop.py#L104-L125)：一键复制无效；已开启 `JavascriptCanAccessClipboard` 并保留 JS 降级，打包版启动冒烟通过，复制交互待用户验收。
 - ISSUE-025 `[fixed]` [desktop.py](../desktop.py#L127-L146)、[index.html](../templates/index.html#L14)：模板无下载；已连接 `downloadRequested` 并弹保存对话框，交互待用户验收。
 - ISSUE-026 `[fixed]` [app.js](../static/app.js#L203-L215)、[desktop.py](../desktop.py#L127-L146)：导出无文件；已改为直接 URL 下载并复用下载处理，交互待用户验收。
+- ISSUE-027 `[fixed]` [app.js](../static/app.js#L305-L365)、[index.html](../templates/index.html#L11-L12)、[style.css](../static/style.css#L56-L65)：默认模糊查询、顶部固定/渐变/左对齐、返回顶部、透明度可调；源代码渲染和 JavaScript 语法通过，交互待用户验收。
 - ISSUE-020 `[fixed]` [requirements.txt](../requirements.txt)、[requirements-desktop.txt](../requirements-desktop.txt)：中文注释导致 Windows pip 以 cp1252 读取时报 `UnicodeDecodeError`；已改为 ASCII 注释，依赖版本未变。
 - ISSUE-021 `[fixed]` [build_windows.bat](../build_windows.bat#L1-L6)、[check_environment.bat](../check_environment.bat#L1-L6)、[start_windows.bat](../start_windows.bat#L1-L6)：Windows 控制台/管道以 cp1252 输出中文时报 `UnicodeEncodeError`；已统一设置 `chcp 65001`、`PYTHONUTF8=1`、`PYTHONIOENCODING=utf-8`。
 - ISSUE-022 `[fixed]` [build_mac.sh](../build_mac.sh#L10-L31)：macOS `.app` 只有主可执行文件的 ad-hoc 签名，bundle 封印不完整，下载后报“已损坏”；已加 `--codesign-identity "-"`、移除 `--collect-all PySide6`（避免 Assistant.app 符号链接循环），并在构建后执行 `codesign --verify --deep --strict`。

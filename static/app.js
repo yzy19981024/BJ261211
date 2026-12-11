@@ -18,7 +18,7 @@ let copyFieldOrder = [...COPY_FIELDS_DEFAULT, ...COPY_FIELDS.map(([key])=>key).f
 let currentQuotes = [];
 let currentTab = 'search';
 let dbItems = [];
-let searchMode = 'exact';
+let searchMode = 'fuzzy';
 let dbPage = 0;
 let dbPages = 1;
 const DB_PAGE_SIZE = 20;
@@ -55,6 +55,7 @@ function setSearchMode(mode) {
   $('#results').innerHTML = '';
 }
 $$('[data-search-mode]').forEach(b=>b.addEventListener('click',()=>setSearchMode(b.dataset.searchMode)));
+setSearchMode(searchMode);
 
 function renderCopyFields() {
   $('#copyFields').innerHTML=copyFieldOrder.map((key,index)=>{
@@ -301,6 +302,14 @@ function makeMediaNode(item, opacity) {
   }
   return node;
 }
+function colorWithAlpha(hex, alpha) {
+  const raw = String(hex || '').replace('#', '');
+  if (!/^[0-9a-fA-F]{6}$/.test(raw)) return `rgba(243,246,250,${alpha})`;
+  const r = parseInt(raw.slice(0, 2), 16);
+  const g = parseInt(raw.slice(2, 4), 16);
+  const b = parseInt(raw.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},${Math.max(0, Math.min(1, Number(alpha) || 0))})`;
+}
 function applyUiSettings(settings) {
   const header = $('#appHeader');
   const headerMedia = $('#headerMedia');
@@ -308,21 +317,23 @@ function applyUiSettings(settings) {
   if (!header || !headerMedia || !pageMedia || !settings) return;
   const h = settings.header, p = settings.page;
   const hItem = h.media.find(x => x.id === h.active);
+  header.style.background = 'transparent';
   headerMedia.innerHTML = '';
+  headerMedia.style.background = 'transparent';
   if (hItem) {
-    header.style.background = 'transparent';
     headerMedia.appendChild(makeMediaNode(hItem, h.opacity));
   } else {
-    header.style.background = h.color;
+    headerMedia.style.background = colorWithAlpha(h.color, (Number(h.opacity) || 0) / 100);
   }
   const pItem = p.media.find(x => x.id === p.active);
   pageMedia.innerHTML = '';
+  pageMedia.style.background = 'transparent';
   if (pItem) {
-    pageMedia.style.background = 'transparent';
     pageMedia.appendChild(makeMediaNode(pItem, p.opacity));
   } else {
-    pageMedia.style.background = p.color;
+    pageMedia.style.background = colorWithAlpha(p.color, (Number(p.opacity) || 0) / 100);
   }
+  document.documentElement.style.setProperty('--page-bg-color', p.color);
   document.body.style.background = 'transparent';
 }
 function renderSettings() {
@@ -333,7 +344,7 @@ function renderSettings() {
     const opacity = $(`[data-setting-opacity="${area}"]`);
     const label = $(`[data-opacity-label="${area}"]`);
     if (color) { color.value = cfg.color; color.disabled = cfg.media.length > 0; }
-    if (opacity) { opacity.value = String(cfg.opacity); opacity.disabled = cfg.media.length === 0; }
+    if (opacity) { opacity.value = String(cfg.opacity); opacity.disabled = false; }
     if (label) label.textContent = `${cfg.opacity}%`;
     const count = $(`[data-media-count="${area}"]`);
     if (count) count.textContent = `${cfg.media.length} / 3`;
@@ -474,3 +485,11 @@ $('#resetSettingsBtn').onclick = () => {
   $('#settingsMsg').textContent = '已恢复默认，点击“保存设置”生效';
 };
 loadUiSettings();
+
+const backToTopBtn = $('#backToTopBtn');
+if (backToTopBtn) {
+  const updateBackToTop = () => backToTopBtn.classList.toggle('hidden', window.scrollY < 320);
+  window.addEventListener('scroll', updateBackToTop, { passive: true });
+  backToTopBtn.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+  updateBackToTop();
+}

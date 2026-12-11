@@ -7,9 +7,9 @@
 <button data-tab="search" class="active">报价查询</button><button data-tab="batches">Excel 上传管理</button><button data-tab="database">数据库管理</button>
 </nav><button id="settingsBtn" class="settings-btn" title="界面设置" aria-label="界面设置">⚙</button></div></header>
 <main>
-<section id="search" class="panel"><div class="section-head"><div><h2>报价查询</h2><p class="muted" id="searchHint">多货号精确查询：支持换行、逗号、分号，单次最多 200 个货号。</p></div></div>
-<div class="search-modes"><button type="button" class="mode active" data-search-mode="exact">多货号精确</button><button type="button" class="mode" data-search-mode="fuzzy">模糊查询</button></div>
-<textarea id="codes" placeholder="请输入一个或多个货号"></textarea><button id="searchBtn">查询报价</button>
+<section id="search" class="panel"><div class="section-head"><div><h2>报价查询</h2><p class="muted" id="searchHint">模糊查询：只搜索货号/名称，输入一个关键词，最多显示 10 个货号。</p></div></div>
+<div class="search-modes"><button type="button" class="mode active" data-search-mode="fuzzy">模糊查询（默认）</button><button type="button" class="mode" data-search-mode="exact">多货号精确</button></div>
+<textarea id="codes" placeholder="请输入一个关键词"></textarea><button id="searchBtn">查询报价</button>
 <div class="copy-settings"><div class="section-head"><b>一键复制字段设置</b><span class="muted">勾选字段并用 ↑/↓ 调整顺序；设置仅在本次运行期间有效</span></div><div id="copyFields" class="check-grid"></div></div>
 <div id="results"></div></section>
 <section id="batches" class="panel hidden"><h2>Excel 上传管理</h2><p class="muted">这里删除上传记录只会隐藏记录，不会删除数据库报价。需要永久删除报价，请前往“数据库管理”。</p>
@@ -70,4 +70,4 @@
     <div class="settings-actions"><button id="saveSettingsBtn">保存设置</button><button id="resetSettingsBtn" class="secondary">恢复默认</button><span id="settingsMsg" class="muted"></span></div>
   </div>
 </div>
-<div id="toast" class="toast"></div><script src="/static/app.js"></script></body></html>
+<div id="toast" class="toast"></div><button id="backToTopBtn" class="back-to-top hidden" type="button" title="返回顶部" aria-label="返回顶部">↑</button><script src="/static/app.js"></script></body></html>
