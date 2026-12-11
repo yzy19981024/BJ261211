@@ -22,6 +22,7 @@ let searchMode = 'fuzzy';
 let dbPage = 0;
 let dbPages = 1;
 const DB_PAGE_SIZE = 20;
+const quoteSheet = new Map();
 
 async function api(url, opts={}) {
   const r = await fetch(url, opts);
@@ -68,6 +69,7 @@ function renderCopyFields() {
   }));
   $$('[data-copy-move]').forEach(btn=>btn.addEventListener('click',()=>moveCopyField(btn.dataset.copyKey,btn.dataset.copyMove)));
   renderCopyPreviews();
+  renderQuoteSheet();
 }
 function moveCopyField(key,direction) {
   const index=copyFieldOrder.indexOf(key);
@@ -111,10 +113,13 @@ async function searchQuotes() {
       const high=Number(q.recommended_discount_factor)>0.9;
       return `<article class="item quote-card"><div class="section-head"><div><h3>${esc(q.product_code)} ${q.product_name?`· ${esc(q.product_name)}`:''}</h3><span class="muted">${q.source_type==='manual'?'手动新增':'Excel 数据'} · ${esc(q.quote_date)}</span></div><div><button onclick="copyQuote(${q.id})">一键复制</button><button class="secondary" onclick="showHistory('${encodeURIComponent(q.product_code)}')">历史报价</button></div></div>
       <div class="copy-preview"><div class="copy-preview-label">复制预览</div><div class="copy-preview-text" data-copy-preview="${q.id}"></div></div>
+      <div class="quote-sheet-controls"><button type="button" class="qty-btn" data-qty-action="plus" data-qty-code="${esc(q.product_code)}">+</button><input type="number" min="1" step="1" class="qty-input" data-qty-code="${esc(q.product_code)}" value="${quoteQuantity(q.product_code)}"><button type="button" class="qty-btn" data-qty-action="minus" data-qty-code="${esc(q.product_code)}">-</button></div>
       <div class="quote-grid"><div>原价/市场价<strong>${esc(q.market_price)}</strong></div><div>采购价格<strong>${esc(q.purchase_price)}</strong></div><div>折扣<strong>${esc(q.discount)}</strong></div><div>折扣系数<strong>${esc(q.discount_factor)}</strong></div><div>货期<strong>${esc(q.lead_time)}</strong></div><div>报价人<strong>${esc(q.salesperson)}</strong></div><div class="${high?'highlight':''}">推荐销售折扣<strong>${esc(q.recommended_discount)}</strong></div><div class="${high?'highlight':''}">推荐销售价格<strong>${esc(q.recommended_price)}</strong></div></div>
       ${q.raw_quote?`<details><summary>查看原始报价聊天记录</summary><div class="raw">${esc(q.raw_quote)}</div></details>`:''}</article>`;
     }).join('')||`<p class="muted">${searchMode==='fuzzy'?'请输入一个关键词后查询。':'请输入货号后查询。'}</p>`;
     renderCopyPreviews();
+    syncResultQuantities();
+    renderQuoteSheet();
   } catch(e){ toast(e.message,true); }
 }
 window.copyQuote=async function(id) {
@@ -125,6 +130,168 @@ window.copyQuote=async function(id) {
   try { await navigator.clipboard.writeText(text); toast('复制成功'); }
   catch(e){ try { const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();const ok=document.execCommand('copy');t.remove();if(ok) toast('复制成功'); else toast('复制失败',true); } catch { toast('复制失败',true); } }
 };
+function quoteQuantity(code) {
+  const item = quoteSheet.get(String(code));
+  return item ? item.quantity : 1;
+}
+function sheetTotal(item) {
+  const raw = String(item.actualPrice ?? '').trim();
+  if (!raw) return '';
+  const price = Number(raw.replace(/,/g, ''));
+  const quantity = Number(item.quantity);
+  if (!Number.isFinite(price) || price < 0 || !Number.isFinite(quantity) || quantity <= 0) return '';
+  return (price * quantity).toFixed(2);
+}
+function updateQuoteSheetCount() {
+  const el = $('#quoteSheetCount');
+  if (el) el.textContent = String(quoteSheet.size);
+}
+function syncResultQuantities() {
+  $$('#results .qty-input').forEach(input => {
+    input.value = String(quoteQuantity(input.dataset.qtyCode));
+  });
+  updateQuoteSheetCount();
+}
+function renderQuoteSheet() {
+  updateQuoteSheetCount();
+  const head = $('#quoteSheetHead'), body = $('#quoteSheetBody'), hint = $('#quoteSheetHint'), download = $('#downloadQuoteSheetBtn');
+  if (!head || !body) return;
+  const keys = selectedCopyKeys();
+  const labels = keys.map(key => COPY_FIELD_LABELS[key] || key);
+  head.innerHTML = `<tr>${labels.map(label => `<th>${esc(label)}</th>`).join('')}<th>数量</th><th>实际销售单价</th><th>实际售价合计</th></tr>`;
+  if (!quoteSheet.size) {
+    body.innerHTML = `<tr><td colspan="${keys.length + 3}" class="muted">报价单为空，请在查询结果中点击 + 添加商品。</td></tr>`;
+  } else {
+    body.innerHTML = [...quoteSheet.values()].map(item => `<tr>${keys.map(key => `<td><input class="sheet-field" data-sheet-code="${esc(item.code)}" data-sheet-key="${esc(key)}" value="${esc(item.data[key] ?? '')}"></td>`).join('')}<td><input type="number" min="1" step="1" class="sheet-qty" data-sheet-qty="${esc(item.code)}" value="${item.quantity}"></td><td><input class="sheet-price" data-sheet-price="${esc(item.code)}" value="${esc(item.actualPrice ?? '')}" placeholder="手填"></td><td class="sheet-total" data-sheet-total="${esc(item.code)}">${sheetTotal(item)}</td></tr>`).join('');
+  }
+  if (hint) hint.textContent = !keys.length
+    ? '请先在一键复制字段设置中至少选择一个字段；报价单表头会同步显示这些字段。'
+    : `${quoteSheet.size} 条；实际售价合计 = 实际销售单价 × 数量。`;
+  if (download) download.disabled = !quoteSheet.size || !keys.length;
+}
+function removeQuoteItem(code) {
+  quoteSheet.delete(String(code));
+  syncResultQuantities();
+  renderQuoteSheet();
+}
+function commitQuoteQuantity(code, input) {
+  const item = quoteSheet.get(String(code));
+  const raw = String(input.value ?? '').trim();
+  const quantity = raw === '' ? 1 : Number(raw);
+  if (!Number.isInteger(quantity) || quantity < 0 || quantity > 999999) {
+    input.value = String(item ? item.quantity : 1);
+    return;
+  }
+  if (quantity === 0) { removeQuoteItem(code); return; }
+  const quote = currentQuotes.find(x => String(x.product_code) === String(code));
+  if (item) {
+    item.quantity = quantity;
+  } else if (quote) {
+    quoteSheet.set(String(code), { code: String(code), data: { ...quote }, quantity, actualPrice: '' });
+  } else {
+    input.value = String(item ? item.quantity : 1);
+    return;
+  }
+  input.value = String(quantity);
+  syncResultQuantities();
+  renderQuoteSheet();
+}
+function commitSheetQuantity(input) {
+  const item = quoteSheet.get(String(input.dataset.sheetQty));
+  if (!item) return;
+  const raw = String(input.value ?? '').trim();
+  const quantity = raw === '' ? 0 : Number(raw);
+  if (!Number.isInteger(quantity) || quantity < 0 || quantity > 999999) {
+    input.value = String(item.quantity);
+    return;
+  }
+  if (quantity === 0) { removeQuoteItem(item.code); return; }
+  item.quantity = quantity;
+  input.value = String(quantity);
+  const total = input.closest('tr')?.querySelector('.sheet-total');
+  if (total) total.textContent = sheetTotal(item);
+  syncResultQuantities();
+  updateQuoteSheetCount();
+}
+$('#quoteSheetBtn').onclick = () => {
+  renderQuoteSheet();
+  $('#quoteSheetModal').classList.remove('hidden');
+};
+$('#closeQuoteSheetBtn').onclick = () => $('#quoteSheetModal').classList.add('hidden');
+$('#quoteSheetModal').onclick = event => {
+  if (event.target.id === 'quoteSheetModal') $('#quoteSheetModal').classList.add('hidden');
+};
+$('#results').addEventListener('click', event => {
+  const button = event.target.closest('[data-qty-action]');
+  if (!button) return;
+  const wrapper = button.closest('.quote-sheet-controls');
+  const input = wrapper ? wrapper.querySelector('.qty-input') : null;
+  if (button.dataset.qtyAction === 'minus') removeQuoteItem(button.dataset.qtyCode);
+  else if (input) commitQuoteQuantity(button.dataset.qtyCode, input);
+});
+$('#results').addEventListener('keydown', event => {
+  if (event.target.matches('.qty-input') && event.key === 'Enter') {
+    event.preventDefault();
+    event.target.blur();
+  }
+});
+$('#results').addEventListener('focusout', event => {
+  if (event.target.matches('.qty-input')) commitQuoteQuantity(event.target.dataset.qtyCode, event.target);
+});
+$('#quoteSheetBody').addEventListener('input', event => {
+  const field = event.target.closest('.sheet-field');
+  if (field) {
+    const item = quoteSheet.get(String(field.dataset.sheetCode));
+    if (item) item.data[field.dataset.sheetKey] = field.value;
+    return;
+  }
+  const price = event.target.closest('.sheet-price');
+  if (price) {
+    const item = quoteSheet.get(String(price.dataset.sheetPrice));
+    if (item) {
+      item.actualPrice = price.value;
+      const total = price.closest('tr')?.querySelector('.sheet-total');
+      if (total) total.textContent = sheetTotal(item);
+    }
+  }
+});
+$('#quoteSheetBody').addEventListener('change', event => {
+  if (event.target.matches('.sheet-qty')) commitSheetQuantity(event.target);
+});
+$('#quoteSheetBody').addEventListener('keydown', event => {
+  if (event.target.matches('.sheet-qty') && event.key === 'Enter') {
+    event.preventDefault();
+    event.target.blur();
+  }
+});
+$('#downloadQuoteSheetBtn').onclick = async () => {
+  if (!quoteSheet.size) { toast('报价单为空', true); return; }
+  const keys = selectedCopyKeys();
+  if (!keys.length) { toast('请先选择复制字段', true); return; }
+  const columns = keys.map(key => ({ key, label: COPY_FIELD_LABELS[key] || key }));
+  const rows = [...quoteSheet.values()].map(item => ({
+    values: item.data,
+    quantity: item.quantity,
+    actual_price: item.actualPrice,
+  }));
+  try {
+    const result = await api('/api/quote-sheet/export', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ columns, rows }),
+    });
+    const link = document.createElement('a');
+    link.href = result.url;
+    link.download = result.filename || 'quote_sheet.xlsx';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    toast('已发起下载，请在保存对话框中选择位置');
+  } catch (error) {
+    toast('下载失败：' + error.message, true);
+  }
+};
+renderQuoteSheet();
 window.showHistory=async function(encodedCode){
   // 使用页面内弹窗展示历史，避免异步请求完成后 window.open 被浏览器拦截。
   try {

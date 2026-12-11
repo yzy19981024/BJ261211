@@ -9,7 +9,7 @@
 <main>
 <section id="search" class="panel"><div class="section-head"><div><h2>报价查询</h2><p class="muted" id="searchHint">模糊查询：只搜索货号/名称，输入一个关键词，最多显示 10 个货号。</p></div></div>
 <div class="search-modes"><button type="button" class="mode active" data-search-mode="fuzzy">模糊查询（默认）</button><button type="button" class="mode" data-search-mode="exact">多货号精确</button></div>
-<textarea id="codes" placeholder="请输入一个关键词"></textarea><button id="searchBtn">查询报价</button>
+<textarea id="codes" placeholder="请输入一个关键词"></textarea><button id="searchBtn">查询报价</button><button id="quoteSheetBtn" class="secondary">报价单（<span id="quoteSheetCount">0</span>）</button>
 <div class="copy-settings"><div class="section-head"><b>一键复制字段设置</b><span class="muted">勾选字段并用 ↑/↓ 调整顺序；设置仅在本次运行期间有效</span></div><div id="copyFields" class="check-grid"></div></div>
 <div id="results"></div></section>
 <section id="batches" class="panel hidden"><h2>Excel 上传管理</h2><p class="muted">这里删除上传记录只会隐藏记录，不会删除数据库报价。需要永久删除报价，请前往“数据库管理”。</p>
@@ -39,6 +39,13 @@
     <div class="section-head"><h2 id="backupsTitle">数据库备份与恢复</h2><button id="closeBackupsBtn" class="secondary">关闭</button></div>
     <p class="muted">恢复前系统会先自动备份当前数据库。恢复会将当前报价数据替换为所选备份时的数据。</p>
     <div class="toolbar"><button id="backupBtn" class="secondary">立即备份数据库</button></div><div id="backupList"></div>
+  </div>
+</div>
+<div id="quoteSheetModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="quoteSheetTitle">
+  <div class="modal-card quote-sheet-card">
+    <div class="section-head"><h2 id="quoteSheetTitle">报价单</h2><div><button id="downloadQuoteSheetBtn">下载报价单</button><button id="closeQuoteSheetBtn" class="secondary">关闭</button></div></div>
+    <div class="table-wrap quote-sheet-wrap"><table class="quote-sheet-table"><thead id="quoteSheetHead"></thead><tbody id="quoteSheetBody"></tbody></table></div>
+    <p class="muted" id="quoteSheetHint"></p>
   </div>
 </div>
 <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">

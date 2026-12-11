@@ -9,6 +9,7 @@
 - `app/routes/quotes.py`：多货号精确/模糊查询、历史查询、报价修改/删除。
 - `app/routes/database.py`：数据库记录管理、分页、批量删除、四种导出、备份/恢复/删除。
 - `app/routes/settings.py`：界面设置读写、背景媒体上传/删除/访问。
+- `app/routes/quote_sheet.py`：报价单 xlsx 导出与临时下载。
 - `app/services/pricing.py`：报价价格/折扣唯一计算入口。
 - `app/services/excel_service.py`：Excel 字段、别名、导入解析和导出模板。
 - `app/services/quote_service.py`：最新报价、历史报价和模糊查询。

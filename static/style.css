@@ -64,3 +64,16 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:42px;b
 /* 返回顶部 */
 .back-to-top{position:fixed;right:22px;bottom:22px;z-index:25;width:42px;height:42px;border-radius:50%;padding:0;font-size:20px;line-height:1;background:#2864d9;color:#fff;box-shadow:0 4px 14px #1c355233}
 .back-to-top.hidden{display:none!important}
+
+/* 报价单 */
+.quote-sheet-controls{display:flex;align-items:center;gap:6px;margin-top:8px}
+.quote-sheet-controls .qty-btn{width:30px;height:30px;padding:0;font-size:18px;line-height:1;background:#e8eef7;color:#244365}
+.quote-sheet-controls .qty-input{width:64px;text-align:center;padding:5px}
+.quote-sheet-card{width:96vw;max-width:96vw;height:92vh;max-height:92vh;display:flex;flex-direction:column}
+.quote-sheet-wrap{flex:1;max-height:none;min-height:0}
+.quote-sheet-table{min-width:900px}
+.quote-sheet-table th,.quote-sheet-table td{white-space:nowrap;vertical-align:top}
+.quote-sheet-table input{width:100%;min-width:90px;border:1px solid transparent;background:transparent;padding:5px;border-radius:5px}
+.quote-sheet-table input:focus{border-color:#2864d9;background:#fff}
+.quote-sheet-table .sheet-qty{min-width:60px;max-width:80px;text-align:center}
+.quote-sheet-table .sheet-total{min-width:90px;font-weight:600;color:#24364c}
