@@ -10,7 +10,7 @@ from fastapi.templating import Jinja2Templates
 
 from app.config import APP_DIR
 from app.database import init_db
-from app.routes import imports, quotes
+from app.routes import imports, quotes, settings as ui_settings_routes
 from app.routes.database import router as database_router
 
 APP_VERSION = "1.0.0"
@@ -23,6 +23,7 @@ templates = Jinja2Templates(directory=str(APP_DIR / "templates"))
 app.include_router(imports.router)
 app.include_router(quotes.router)
 app.include_router(database_router)
+app.include_router(ui_settings_routes.router)
 
 
 @app.on_event("startup")

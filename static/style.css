@@ -19,3 +19,37 @@
 .copy-preview{margin:10px 0 0;padding:8px 10px;border:1px solid #dbe4ef;border-radius:7px;background:#f8fafc}
 .copy-preview-label{font-size:12px;color:#718096;margin-bottom:4px}
 .copy-preview-text{font-size:13px;color:#24364c;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* 背景媒体与界面设置 */
+body{background:transparent}
+header{position:relative;overflow:hidden;text-shadow:0 1px 2px #0005}
+.header-media{position:absolute;inset:0;overflow:hidden;z-index:0}
+.header-media img,.header-media video,.page-media img,.page-media video{width:100%;height:100%;object-fit:cover;display:block}
+.head-inner{position:relative;z-index:1}
+.page-media{position:fixed;inset:0;z-index:-1;overflow:hidden;background:#f3f6fa}
+.settings-btn{position:absolute;right:18px;top:16px;z-index:2;background:#ffffff24;color:#fff;border:1px solid #ffffff55;font-size:18px;padding:6px 10px}
+.settings-card{width:min(980px,100%)}
+.settings-section{border-top:1px solid #e5eaf0;padding:14px 0}
+.settings-row{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.settings-row label{display:flex;align-items:center;gap:8px}
+.settings-row input[type=color]{width:46px;height:34px;padding:2px}
+.settings-row input[type=range]{width:180px}
+.media-upload{display:flex;align-items:center;gap:10px;margin:10px 0;flex-wrap:wrap}
+.upload-label{display:inline-block;position:relative;overflow:hidden;background:#2864d9;color:#fff;border-radius:7px;padding:8px 14px;cursor:pointer}
+.upload-label input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.media-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.media-item{border:1px solid #dbe4ef;border-radius:9px;padding:8px;background:#f8fafc}
+.media-item.active{outline:2px solid #2864d9}
+.media-thumb{width:100%;height:90px;object-fit:cover;border-radius:6px;display:block;background:#e8eef7}
+.media-meta{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:#637083;margin:6px 0;overflow-wrap:anywhere}
+.media-actions{display:flex;gap:6px;flex-wrap:wrap}
+.media-actions button{padding:5px 8px;font-size:12px;margin:0}
+.settings-actions{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.upload-label.disabled{opacity:.45;cursor:not-allowed}
+.upload-label.disabled input{cursor:not-allowed}
+
+/* 数据库分页 */
+.pagination{display:flex;justify-content:center;align-items:center;gap:6px;margin:14px 0}
+.pagination button{min-width:34px;padding:6px 8px;background:#e8eef7;color:#244365;font-size:16px;margin:0}
+.pagination button:disabled{opacity:.35;cursor:not-allowed}
+.pagination .page-indicator{min-width:64px;text-align:center;font-size:13px;color:#637083}

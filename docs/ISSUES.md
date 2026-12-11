@@ -11,8 +11,7 @@
 - ISSUE-007 `[open]` [database.py](../app/database.py#L144-L177)：旧库回填仍重复实现 `_num`/`_factor`/`_fmt` 和推荐公式，与 `pricing.py` 有漂移风险。下一步：单独重构并补迁移测试。
 - ISSUE-009 `[open]` [app.js](../static/app.js#L68)：历史按钮把 `encodeURIComponent` 结果拼进单引号内联 `onclick`，单引号未编码，存在存储型 XSS 风险。下一步：改为 `data-*` + 事件委托。
 - ISSUE-010 `[open]` [check_environment.py](../tools/check_environment.py#L95-L101)：`--repair` 未校验当前解释器是否项目 `.venv`，直接对系统 Python 运行可能改动全局环境。下一步：增加 `.venv` 校验。
-- ISSUE-011 `[open]` [app.js](../static/app.js#L160)：数据库列表固定 `limit=10000`，无分页；超过 1 万条显示不全。下一步：确认是否需要分页。
-- ISSUE-012 `[open]` [desktop.py](../desktop.py#L128)：桌面就绪检查请求 `/` 而不是 `/health`；模板异常会误报启动失败。下一步：改用 `/health`。
+- ISSUE-012 `[open]` [desktop.py](../desktop.py#L150-L160)：桌面就绪检查请求 `/` 而不是 `/health`；模板异常会误报启动失败。下一步：改用 `/health`。
 - ISSUE-016 `[open]` [config.py](../app/config.py#L14-L17)、[imports.py](../app/routes/imports.py#L20)：`UPLOAD_DIR`/`MAX_UPLOAD_MB` 未实际使用，上传上限硬编码 30MB；README 提到 `uploads/`。下一步：统一配置或修正文档。
 
 ## Pending user
@@ -33,6 +32,7 @@
 - ISSUE-005 `[fixed]` [start_mac.command](../start_mac.command)、[check_environment.command](../check_environment.command)：Git 模式已改为 `100755`；双击行为仍需实机确认。
 - ISSUE-006 `[fixed]` [GIT_START.md](../GIT_START.md#L5-L15)：远程已配置/已推送的过期说明已修正。
 - ISSUE-008 `[fixed]` [.gitignore](../.gitignore#L1-L10)：已补 `*.db-wal`、`*.db-shm`、`.env`。
+- ISSUE-011 `[fixed]` [app.js](../static/app.js#L195-L236)、[database.py](../app/routes/database.py#L29-L45)：数据库列表改为每页 20 条，增加第一页/上一页/下一页/最后一页图形按钮和页码；后端返回筛选后总数。
 - ISSUE-019 `[fixed]` [index.html](../templates/index.html#L9-L11)、[style.css](../static/style.css#L1)：输入框恢复原有高度，仅取消多货号识别。
 - ISSUE-024 `[fixed]` [desktop.py](../desktop.py#L104-L125)：一键复制无效；已开启 `JavascriptCanAccessClipboard` 并保留 JS 降级，打包版启动冒烟通过，复制交互待用户验收。
 - ISSUE-025 `[fixed]` [desktop.py](../desktop.py#L127-L146)、[index.html](../templates/index.html#L14)：模板无下载；已连接 `downloadRequested` 并弹保存对话框，交互待用户验收。

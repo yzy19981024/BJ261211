@@ -23,6 +23,8 @@ Updated: 2026-12-11
 - Desktop shell now enables JS clipboard access and handles Qt WebEngine downloads with a save dialog; Excel export uses a direct download URL instead of a blob.
 - Query results are multiple cards; all share copy-field settings and each card shows a copy preview.
 - Display name changed to `一方报价管理系统`; internal package name and user data directory remain unchanged.
+- Database list now pages 20 rows with first/prev/next/last icon controls; Excel source management and backup/restore open in secondary modals; backups can be deleted.
+- Added local UI settings (menu/page background color, media, opacity, max 3 mixed media per area, manual active selection) stored in `ui_settings.json` + `uploads/ui/`; no DB schema change.
 - Market price 0 no longer infers purchase price or recommended price (including the legacy backfill condition); unparseable purchase text is preserved.
 - Copy text uses `参数名:参数值` fields on a single line separated by two spaces; copy fields can be reordered with up/down buttons.
 - Added two pricing-rule tests (market price 0, unparseable purchase price).
@@ -30,7 +32,7 @@ Updated: 2026-12-11
 - Windows CI fix: `requirements*.txt` comments are ASCII-only to avoid pip cp1252 decode failures; dependency versions are unchanged.
 - Windows batch entrypoints now set `chcp 65001`, `PYTHONUTF8=1`, and `PYTHONIOENCODING=utf-8` to avoid cp1252 output errors.
 - macOS build now ad-hoc signs the full app bundle and verifies it; `--collect-all PySide6` was removed to avoid the nested Assistant.app signing loop. Local `codesign --verify --deep --strict` passed; DMG creation cannot be tested under the local sandbox and must run in CI/normal macOS.
-- Verification: 7/7 unit tests passed; `pip check` passed; exact/fuzzy query checks against a temporary database passed; Python/JavaScript syntax passed; macOS app built, signed, and started in a temp-HOME smoke test. Interactive clipboard/download behavior still needs user verification in the packaged app.
+- Verification: 7/7 unit tests passed; `pip check` passed; exact/fuzzy query checks against a temporary database passed; settings JSON/media API tested with a temporary data directory; 20-row pagination and backup deletion tested against a temporary database; Python/JavaScript syntax passed; macOS app built, signed, and started in a temp-HOME smoke test. Interactive clipboard/download/background-media behavior still needs user verification in the packaged app.
 
 ## Verified environment (2026-12-11)
 - Python 3.12.12, project `.venv`, runtime requirements installed.

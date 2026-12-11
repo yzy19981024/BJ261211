@@ -6,11 +6,13 @@
 - `app/config.py`：统一配置数据路径、上传目录、备份目录和上传限制。
 - `app/database.py`：SQLite 连接、结构初始化、迁移和一致性备份。
 - `app/routes/imports.py`：Excel 上传批次、隐藏/恢复、按批次清理数据。
-- `app/routes/quotes.py`：货号查询、历史查询、报价修改/删除。
-- `app/routes/database.py`：数据库记录管理、批量删除、四种导出、备份/恢复。
+- `app/routes/quotes.py`：多货号精确/模糊查询、历史查询、报价修改/删除。
+- `app/routes/database.py`：数据库记录管理、分页、批量删除、四种导出、备份/恢复/删除。
+- `app/routes/settings.py`：界面设置读写、背景媒体上传/删除/访问。
 - `app/services/pricing.py`：报价价格/折扣唯一计算入口。
 - `app/services/excel_service.py`：Excel 字段、别名、导入解析和导出模板。
-- `app/services/quote_service.py`：最新报价和历史报价查询。
+- `app/services/quote_service.py`：最新报价、历史报价和模糊查询。
+- `app/services/ui_settings.py`：`ui_settings.json` 与 `uploads/ui/` 的本地设置存储。
 - `templates/`、`static/`：页面结构、样式和交互。
 - `desktop.py`：桌面窗口、本地服务生命周期和用户数据目录。
 - `tools/check_environment.py`：环境/依赖版本检查与修复；仅在需要时运行。

@@ -19,6 +19,9 @@ let currentQuotes = [];
 let currentTab = 'search';
 let dbItems = [];
 let searchMode = 'exact';
+let dbPage = 0;
+let dbPages = 1;
+const DB_PAGE_SIZE = 20;
 
 async function api(url, opts={}) {
   const r = await fetch(url, opts);
@@ -158,7 +161,7 @@ async function loadBatches(){
 window.hideBatch=async id=>{if(!confirm('仅隐藏这条上传记录，不会删除其报价数据。是否继续？'))return;try{await api('/api/batches/'+id,{method:'DELETE'});loadBatches();toast('上传记录已隐藏')}catch(e){toast(e.message,true)}};
 window.viewBatch=async id=>{try{const d=await api('/api/batches/'+id+'/quotes');$('#batch-'+id).innerHTML=`<p class="muted">共 ${d.length} 条报价</p>`+d.slice(0,30).map(q=>`<p class="muted">${esc(q.product_code)}｜${esc(q.quote_date)}｜${esc(q.market_price)}｜${esc(q.raw_quote).slice(0,100)}</p>`).join('')}catch(e){toast(e.message,true)}};
 
-$('#dbSearchBtn').onclick=loadDatabase;
+$('#dbSearchBtn').onclick=()=>{dbPage=0;loadDatabase(0);};
 $('#newQuoteBtn').onclick=()=>showQuoteForm();
 $('#backupBtn').onclick=async()=>{try{await api('/api/database/backup',{method:'POST'});loadBackups();toast('数据库备份成功')}catch(e){toast('备份失败：'+e.message,true)}};
 $('#selectAll').onchange = event => {
@@ -190,16 +193,38 @@ $('#bulkDeleteBtn').onclick = async () => {
     toast(`已删除 ${result.deleted} 条记录`);
   } catch (error) { toast('批量删除失败：' + error.message, true); }
 };
-async function loadDatabase(){
+async function loadDatabase(page=dbPage){
   try{
+    page=Number.isFinite(Number(page))?Math.max(0,Math.floor(Number(page))):dbPage;
     const q=$('#dbSearch').value,source=$('#sourceFilter').value;
-    const d=await api('/api/database/quotes?q='+encodeURIComponent(q)+'&source='+encodeURIComponent(source)+'&limit=10000');dbItems=d.items;
+    const d=await api(`/api/database/quotes?q=${encodeURIComponent(q)}&source=${encodeURIComponent(source)}&limit=${DB_PAGE_SIZE}&offset=${page*DB_PAGE_SIZE}`);
+    const pages=Math.max(1,Math.ceil(d.total/DB_PAGE_SIZE));
+    if(page>=pages&&page>0){return loadDatabase(pages-1);}
+    dbPage=page;dbPages=pages;dbItems=d.items;
     $('#dbRows').innerHTML=dbItems.map(r=>`<tr><td><input type="checkbox" data-row-id="${r.id}"></td><td>${r.id}</td><td>${esc(r.product_code)}</td><td>${esc(r.product_name)}</td><td>${esc(r.market_price)}</td><td>${esc(r.purchase_price)}</td><td>${esc(r.discount)}</td><td>${esc(r.discount_factor)}</td><td class="${Number(r.recommended_discount_factor)>0.9?'highlight':''}">${esc(r.recommended_discount)}</td><td class="${Number(r.recommended_discount_factor)>0.9?'highlight':''}">${esc(r.recommended_price)}</td><td>${esc(r.lead_time)}</td><td>${esc(r.quote_date)}</td><td>${r.source_type==='manual'?'手动':'Excel'}</td><td><button class="small secondary" onclick="editQuote(${r.id})">修改</button><button class="small danger" onclick="deleteQuote(${r.id})">删除</button></td></tr>`).join('')||'<tr><td colspan="14">暂无数据</td></tr>';
-    $('#dbInfo').textContent=`当前显示 ${d.shown} 条记录；数据库总记录 ${d.total} 条。`;
+    $('#dbInfo').textContent=`第 ${dbPage+1} / ${pages} 页；共 ${d.total} 条，当前显示 ${d.shown} 条。`;
+    renderPagination(pages);
     $('#selectAll').checked = false;
     updateSelectionCount();
   }catch(e){toast(e.message,true)}
 }
+function renderPagination(pages){
+  dbPages=pages;
+  const el=$('#pagination');if(!el)return;
+  const prev=dbPage<=0,next=dbPage>=pages-1;
+  el.innerHTML=`<button type="button" class="secondary" data-page-action="first" ${prev?'disabled':''} title="第一页" aria-label="第一页">«</button>
+    <button type="button" class="secondary" data-page-action="prev" ${prev?'disabled':''} title="上一页" aria-label="上一页">‹</button>
+    <span class="page-indicator">${dbPage+1} / ${pages}</span>
+    <button type="button" class="secondary" data-page-action="next" ${next?'disabled':''} title="下一页" aria-label="下一页">›</button>
+    <button type="button" class="secondary" data-page-action="last" ${next?'disabled':''} title="最后一页" aria-label="最后一页">»</button>`;
+}
+$('#pagination').addEventListener('click', event=>{
+  const btn=event.target.closest('[data-page-action]');
+  if(!btn||btn.disabled)return;
+  const action=btn.dataset.pageAction;
+  const target=action==='first'?0:action==='last'?dbPages-1:action==='prev'?dbPage-1:dbPage+1;
+  loadDatabase(target);
+});
 function showQuoteForm(row={}){
   const isEdit=!!row.id;
   const fields=[['product_code','货号'],['product_name','名称'],['market_price','原价/市场价'],['purchase_price','采购价格'],['discount','折扣（如52折）'],['discount_factor','折扣系数（如0.52）'],['lead_time','货期'],['salesperson','报价人'],['quote_date','报价日期'],['quote_time','报价时间'],['raw_quote','原始报价聊天记录文本']];
@@ -219,7 +244,7 @@ window.deleteQuote=async id=>{if(!confirm('确定删除这条报价记录？删�
 async function loadSources(){
   try{const d=await api('/api/batches/all-sources');
     $('#sourceList').innerHTML=d.map(b=>`<div class="source-row"><div><b>#${b.id} ${esc(b.filename)}</b><div class="muted">${b.upload_visible?'上传记录可见':'上传记录已隐藏'}｜报价 ${b.actual_count} 条 ${b.data_purged_at?'｜数据已清空':''}</div></div><div>${b.upload_visible?'':`<button class="small secondary" onclick="restoreBatch(${b.id})">恢复上传记录</button>`}<button class="small danger" onclick="purgeBatch(${b.id},${b.actual_count})">永久删除该批次报价</button></div></div>`).join('')||'<p class="muted">暂无 Excel 来源</p>';
-    $('#exportBatch').innerHTML=d.map(b=>`<option value="${b.id}">#${b.id} ${esc(b.filename)}（${b.actual_count}条）</option>`).join('');loadBackups();
+    $('#exportBatch').innerHTML=d.map(b=>`<option value="${b.id}">#${b.id} ${esc(b.filename)}（${b.actual_count}条）</option>`).join('');
   }catch(e){toast(e.message,true)}
 }
 window.restoreBatch=async id=>{try{await api(`/api/batches/${id}/restore`,{method:'POST'});loadSources();loadBatches();toast('已恢复上传记录')}catch(e){toast(e.message,true)}};
@@ -240,6 +265,212 @@ $('#exportBtn').onclick=()=>{
 loadBatches();
 
 async function loadBackups(){
-  try{const d=await api('/api/database/backups');$('#backupList').innerHTML=d.map(b=>`<div class="source-row"><div><b>${esc(b.name)}</b><div class="muted">${esc(b.modified_at)}｜${(b.size/1024/1024).toFixed(2)} MB</div></div><button class="small danger" onclick="restoreBackup('${encodeURIComponent(b.name)}')">恢复此备份</button></div>`).join('')||'<p class="muted">暂无备份文件</p>';}catch(e){toast(e.message,true)}
+  try{const d=await api('/api/database/backups');$('#backupList').innerHTML=d.map(b=>`<div class="source-row"><div><b>${esc(b.name)}</b><div class="muted">${esc(b.modified_at)}｜${(b.size/1024/1024).toFixed(2)} MB</div></div><div><button class="small danger" onclick="restoreBackup('${encodeURIComponent(b.name)}')">恢复此备份</button><button class="small danger" onclick="deleteBackup('${encodeURIComponent(b.name)}')">删除</button></div></div>`).join('')||'<p class="muted">暂无备份文件</p>';}catch(e){toast(e.message,true)}
 }
 window.restoreBackup=async encoded=>{const name=decodeURIComponent(encoded);if(!confirm(`确认恢复备份「${name}」？当前数据库会先自动备份，然后被该备份内容替换。`))return;try{await api('/api/database/restore/'+encodeURIComponent(name),{method:'POST'});await loadDatabase();await loadSources();toast('数据库恢复成功')}catch(e){toast('恢复失败：'+e.message,true)}};
+window.deleteBackup=async encoded=>{const name=decodeURIComponent(encoded);if(!confirm(`确定删除备份「${name}」？只删除备份文件，不影响当前数据库。`))return;try{await api('/api/database/backups/'+encodeURIComponent(name),{method:'DELETE'});loadBackups();toast('备份已删除')}catch(e){toast('删除失败：'+e.message,true)}};
+$('#sourcesBtn').onclick=async()=>{await loadSources();$('#sourcesModal').classList.remove('hidden');};
+$('#backupsBtn').onclick=async()=>{await loadBackups();$('#backupsModal').classList.remove('hidden');};
+$('#closeSourcesBtn').onclick=()=>$('#sourcesModal').classList.add('hidden');
+$('#closeBackupsBtn').onclick=()=>$('#backupsModal').classList.add('hidden');
+$('#sourcesModal').onclick=event=>{if(event.target.id==='sourcesModal')$('#sourcesModal').classList.add('hidden');};
+$('#backupsModal').onclick=event=>{if(event.target.id==='backupsModal')$('#backupsModal').classList.add('hidden');};
+
+/* ---------------- 界面设置与背景媒体 ---------------- */
+let uiSettings = null;
+let uiDraft = null;
+
+function cloneSettings(value) { return JSON.parse(JSON.stringify(value)); }
+function formatBytes(n) {
+  n = Number(n) || 0;
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1024 / 1024).toFixed(2)} MB`;
+}
+function makeMediaNode(item, opacity) {
+  const node = document.createElement(item.type === 'video' ? 'video' : 'img');
+  node.className = 'bg-media-item';
+  node.src = item.url;
+  node.style.opacity = String((Number(opacity) || 0) / 100);
+  if (item.type === 'video') {
+    node.muted = true;
+    node.autoplay = true;
+    node.loop = true;
+    node.playsInline = true;
+    node.preload = 'metadata';
+  }
+  return node;
+}
+function applyUiSettings(settings) {
+  const header = $('#appHeader');
+  const headerMedia = $('#headerMedia');
+  const pageMedia = $('#pageMedia');
+  if (!header || !headerMedia || !pageMedia || !settings) return;
+  const h = settings.header, p = settings.page;
+  const hItem = h.media.find(x => x.id === h.active);
+  headerMedia.innerHTML = '';
+  if (hItem) {
+    header.style.background = 'transparent';
+    headerMedia.appendChild(makeMediaNode(hItem, h.opacity));
+  } else {
+    header.style.background = h.color;
+  }
+  const pItem = p.media.find(x => x.id === p.active);
+  pageMedia.innerHTML = '';
+  if (pItem) {
+    pageMedia.style.background = 'transparent';
+    pageMedia.appendChild(makeMediaNode(pItem, p.opacity));
+  } else {
+    pageMedia.style.background = p.color;
+  }
+  document.body.style.background = 'transparent';
+}
+function renderSettings() {
+  if (!uiDraft) return;
+  ['header', 'page'].forEach(area => {
+    const cfg = uiDraft[area];
+    const color = $(`[data-setting-color="${area}"]`);
+    const opacity = $(`[data-setting-opacity="${area}"]`);
+    const label = $(`[data-opacity-label="${area}"]`);
+    if (color) { color.value = cfg.color; color.disabled = cfg.media.length > 0; }
+    if (opacity) { opacity.value = String(cfg.opacity); opacity.disabled = cfg.media.length === 0; }
+    if (label) label.textContent = `${cfg.opacity}%`;
+    const count = $(`[data-media-count="${area}"]`);
+    if (count) count.textContent = `${cfg.media.length} / 3`;
+    const upload = $(`[data-upload-area="${area}"]`);
+    if (upload) {
+      upload.disabled = cfg.media.length >= 3;
+      const wrap = upload.closest('.upload-label');
+      if (wrap) wrap.classList.toggle('disabled', cfg.media.length >= 3);
+    }
+    const list = $(`[data-media-list="${area}"]`);
+    if (list) {
+      list.innerHTML = cfg.media.map(item => `
+        <div class="media-item ${item.id === cfg.active ? 'active' : ''}">
+          ${item.type === 'video'
+            ? `<video class="media-thumb" src="${esc(item.url)}" muted preload="metadata"></video>`
+            : `<img class="media-thumb" src="${esc(item.url)}" alt="">`}
+          <div class="media-meta"><span>${item.type === 'video' ? '视频' : '图片'} · ${formatBytes(item.size)}</span><span>${item.id === cfg.active ? '使用中' : ''}</span></div>
+          <div class="media-actions"><button class="small secondary" data-media-use="${item.id}" data-area="${area}">设为背景</button><button class="small danger" data-media-delete="${item.id}" data-area="${area}">删除</button></div>
+        </div>`).join('') || '<p class="muted">暂无媒体</p>';
+    }
+  });
+}
+async function loadUiSettings() {
+  try {
+    uiSettings = await api('/api/settings');
+    uiDraft = cloneSettings(uiSettings);
+    applyUiSettings(uiDraft);
+  } catch (e) {
+    toast('界面设置加载失败：' + e.message, true);
+  }
+}
+async function openSettings() {
+  try {
+    uiSettings = await api('/api/settings');
+    uiDraft = cloneSettings(uiSettings);
+    renderSettings();
+    applyUiSettings(uiDraft);
+    $('#settingsModal').classList.remove('hidden');
+  } catch (e) {
+    toast('界面设置加载失败：' + e.message, true);
+  }
+}
+function closeSettings() {
+  $('#settingsModal').classList.add('hidden');
+  if (uiSettings) {
+    uiDraft = cloneSettings(uiSettings);
+    applyUiSettings(uiDraft);
+  }
+}
+async function uploadUiMedia(area, input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    uiSettings = await api(`/api/settings/media/${area}`, { method: 'POST', body: fd });
+    uiDraft = cloneSettings(uiSettings);
+    renderSettings();
+    applyUiSettings(uiDraft);
+    toast('媒体已上传');
+  } catch (e) {
+    toast('上传失败：' + e.message, true);
+  } finally {
+    input.value = '';
+  }
+}
+async function deleteUiMedia(area, id) {
+  if (!confirm('确定删除这个媒体文件？')) return;
+  try {
+    uiSettings = await api(`/api/settings/media/${area}/${id}`, { method: 'DELETE' });
+    uiDraft = cloneSettings(uiSettings);
+    renderSettings();
+    applyUiSettings(uiDraft);
+    toast('媒体已删除');
+  } catch (e) {
+    toast('删除失败：' + e.message, true);
+  }
+}
+$('#settingsBtn').onclick = openSettings;
+$('#closeSettingsBtn').onclick = closeSettings;
+$('#settingsModal').onclick = event => {
+  if (event.target.id === 'settingsModal') closeSettings();
+};
+$$('[data-setting-color]').forEach(input => input.addEventListener('input', () => {
+  uiDraft[input.dataset.settingColor].color = input.value;
+  applyUiSettings(uiDraft);
+}));
+$$('[data-setting-opacity]').forEach(input => input.addEventListener('input', () => {
+  const area = input.dataset.settingOpacity;
+  uiDraft[area].opacity = Number(input.value) || 0;
+  $(`[data-opacity-label="${area}"]`).textContent = `${uiDraft[area].opacity}%`;
+  applyUiSettings(uiDraft);
+}));
+$$('[data-upload-area]').forEach(input => input.addEventListener('change', () => uploadUiMedia(input.dataset.uploadArea, input)));
+$('#settingsModal').addEventListener('click', event => {
+  const use = event.target.closest('[data-media-use]');
+  if (use) {
+    const area = use.dataset.area;
+    uiDraft[area].active = use.dataset.mediaUse;
+    renderSettings();
+    applyUiSettings(uiDraft);
+    return;
+  }
+  const del = event.target.closest('[data-media-delete]');
+  if (del) deleteUiMedia(del.dataset.area, del.dataset.mediaDelete);
+});
+$('#saveSettingsBtn').onclick = async () => {
+  try {
+    const payload = {};
+    ['header', 'page'].forEach(area => {
+      payload[area] = {
+        color: uiDraft[area].color,
+        opacity: uiDraft[area].opacity,
+        active: uiDraft[area].active,
+      };
+    });
+    uiSettings = await api('/api/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    uiDraft = cloneSettings(uiSettings);
+    renderSettings();
+    applyUiSettings(uiDraft);
+    toast('界面设置已保存');
+  } catch (e) {
+    toast('保存失败：' + e.message, true);
+  }
+};
+$('#resetSettingsBtn').onclick = () => {
+  ['header', 'page'].forEach(area => {
+    uiDraft[area].color = area === 'header' ? '#172b45' : '#f3f6fa';
+    uiDraft[area].opacity = 100;
+    uiDraft[area].active = uiDraft[area].media[0] ? uiDraft[area].media[0].id : null;
+  });
+  renderSettings();
+  applyUiSettings(uiDraft);
+  $('#settingsMsg').textContent = '已恢复默认，点击“保存设置”生效';
+};
+loadUiSettings();

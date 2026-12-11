@@ -28,16 +28,20 @@ class QuoteData(BaseModel):
 
 @router.get('/quotes')
 def list_quotes(q:str='',source:str='',batch_id:Optional[int]=None,limit:int=200,offset:int=0):
-    sql='''SELECT q.*,b.filename AS batch_filename FROM quotes q LEFT JOIN batches b ON b.id=q.batch_id WHERE 1=1'''
-    args=[]
+    where=' WHERE 1=1'; args=[]
     if q:
-        like=f'%{q}%'; sql+=' AND (q.product_code LIKE ? OR q.product_name LIKE ? OR q.salesperson LIKE ?)'; args += [like,like,like]
-    if source: sql+=' AND q.source_type=?'; args.append(source)
-    if batch_id is not None: sql+=' AND q.batch_id=?'; args.append(batch_id)
-    sql+=' ORDER BY q.id DESC LIMIT ? OFFSET ?'; args += [max(1,min(limit,10000)),max(0,offset)]
+        like=f'%{q}%'; where+=' AND (q.product_code LIKE ? OR q.product_name LIKE ? OR q.salesperson LIKE ?)'; args += [like,like,like]
+    if source: where+=' AND q.source_type=?'; args.append(source)
+    if batch_id is not None: where+=' AND q.batch_id=?'; args.append(batch_id)
+    page_size=max(1,min(limit,10000)); page_offset=max(0,offset)
     with connect() as db:
-        rows=db.execute(sql,args).fetchall()
-        total=db.execute('SELECT COUNT(*) FROM quotes').fetchone()[0]
+        total=db.execute('SELECT COUNT(*) FROM quotes q'+where,args).fetchone()[0]
+        rows=db.execute(
+            '''SELECT q.*,b.filename AS batch_filename FROM quotes q
+               LEFT JOIN batches b ON b.id=q.batch_id'''+where+
+            ' ORDER BY q.id DESC LIMIT ? OFFSET ?',
+            args+[page_size,page_offset],
+        ).fetchall()
         return {'items':[dict(x) for x in rows],'total':total,'shown':len(rows)}
 
 @router.post('/quotes')
@@ -151,6 +155,19 @@ def list_backups():
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
     files=sorted(BACKUP_DIR.glob('*.db'),key=lambda p:p.stat().st_mtime,reverse=True)
     return [{'name':p.name,'size':p.stat().st_size,'modified_at':__import__('datetime').datetime.fromtimestamp(p.stat().st_mtime).strftime('%Y-%m-%d %H:%M:%S')} for p in files]
+
+@router.delete('/backups/{filename}')
+def delete_backup(filename:str):
+    """删除备份目录内的指定备份；不触碰当前数据库和用户报价。"""
+    if filename != os.path.basename(filename) or not filename.endswith('.db'):
+        raise HTTPException(400,'备份文件名无效')
+    target=BACKUP_DIR / filename
+    if not target.is_file(): raise HTTPException(404,'备份文件不存在')
+    try:
+        target.unlink()
+    except OSError as e:
+        raise HTTPException(500,f'删除备份失败：{e}')
+    return {'ok':True,'deleted':filename}
 
 @router.post('/restore/{filename}')
 def restore_backup(filename:str):

@@ -107,6 +107,10 @@ class MainWindow(QMainWindow):
         self.view.settings().setAttribute(
             QWebEngineSettings.WebAttribute.JavascriptCanAccessClipboard, True
         )
+        # 背景视频需要静音自动播放，不受用户手势限制。
+        self.view.settings().setAttribute(
+            QWebEngineSettings.WebAttribute.PlaybackRequiresUserGesture, False
+        )
         # Qt WebEngine 不会自动下载；模板和 Excel 导出必须显式接受下载请求。
         self.view.page().profile().downloadRequested.connect(self._on_download_requested)
         self.view.setUrl(QUrl(f"http://127.0.0.1:{port}"))
