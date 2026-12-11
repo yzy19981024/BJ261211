@@ -50,9 +50,11 @@ def normalize_quote(data):
 
     discount_factor = factor(discount_raw)
     purchase_price = number(purchase_raw)
+    # 只有采购价为空白时才允许补算；无法解析的“面议/待定”等原文必须保留。
+    purchase_is_blank = not str(purchase_raw if purchase_raw is not None else "").strip()
 
-    # 采购价缺失：市场价 × 折扣系数。
-    if purchase_price is None and discount_factor is not None and market_price is not None:
+    # 采购价缺失且市场价有效：市场价 × 折扣系数；市场价为 0 视为不可推算。
+    if purchase_is_blank and discount_factor is not None and market_price not in (None, 0):
         purchase_price = market_price * discount_factor
         result["purchase_price"] = fmt(purchase_price)
     # 折扣系数缺失：采购价 ÷ 市场价；市场价为 0 时不计算。
@@ -78,6 +80,6 @@ def normalize_quote(data):
     )
     result["recommended_price"] = (
         fmt(market_price * recommended_factor)
-        if market_price is not None and recommended_factor is not None else ""
+        if market_price not in (None, 0) and recommended_factor is not None else ""
     )
     return result

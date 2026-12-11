@@ -16,12 +16,25 @@ Updated: 2026-12-11
 - Browser launchers and PySide6 desktop entry point.
 - Environment check/repair scripts and platform build scripts.
 - Product rules, development rules, handoff notes, and pricing/Excel unit tests.
-- New local Git repository with initial commit on `main`; no remote is configured.
+- Local Git repository on `main`; `origin` is configured and `main` has been pushed; no release tag yet.
+
+## Recent changes (2026-12-11)
+- Multi-code query disabled for now: API accepts one product code and rejects common multi-code separators; the UI keeps the original textarea size but queries one code.
+- Market price 0 no longer infers purchase price or recommended price (including the legacy backfill condition); unparseable purchase text is preserved.
+- Copy text uses `参数名:参数值` fields on a single line separated by two spaces; copy fields can be reordered with up/down buttons.
+- Added two pricing-rule tests (market price 0, unparseable purchase price).
+- Verification in this iteration: Python 3.12.12 `.venv` with runtime requirements; 7/7 unit tests passed; `pip check` passed; app import passed; Python/JavaScript syntax checks passed. The app/server and database were not started.
+
+## Verified environment (2026-12-11)
+- Python 3.12.12, project `.venv`, runtime requirements installed.
+- fastapi 0.167.0; starlette 1.10.0; pydantic 2.14.4; uvicorn 0.56.0; openpyxl 3.1.5; python-multipart 0.0.34; jinja2 3.1.6.
+- `pip check` passed; 7/7 pricing/Excel unit tests passed; `app.main` import passed.
+- Desktop build dependencies (PySide6/PyInstaller) are not installed in this `.venv`; install `requirements-desktop.txt` or run `check_environment.command` before a local Mac build.
 
 ## Important limitations
 - The previous package's Git metadata was incomplete; it has been replaced by a newly initialized repository and a real initial commit.
 - New DMG/EXE installers have not been built or tested on target devices.
-- Existing 5 pricing/Excel unit tests are not a full end-to-end acceptance suite.
+- Seven pricing/Excel unit tests passed on 2026-12-11 under Python 3.12.12 `.venv`; they are not a full end-to-end acceptance suite.
 - The original V1.1 development standard and V1.0 acceptance catalog remain the authoritative project requirements; not every acceptance case has been executed.
 - The environment repair script is opt-in. Normal feature updates and daily startup do not reinstall dependencies.
 
@@ -31,3 +44,5 @@ Updated: 2026-12-11
 - Run only tests directly affected by a code change. Expand testing only for shared interfaces, database schema, lifecycle, platform packaging, or release.
 - Do not use `git add .` as a default in later work; stage only explicitly reviewed files.
 - Update this file and `AI_HANDOFF.md` after meaningful project changes.
+- Track open issues in `docs/ISSUES.md` with file/line references; update statuses there instead of re-reading unrelated code.
+- After a successful run, record the verified environment/dependency versions, test command, and result here and in `AI_HANDOFF.md`; do not repeat environment checks unless the environment changes, dependencies change, or a release is prepared.

@@ -13,6 +13,8 @@ const COPY_FIELDS = [
   ['recommended_discount','推荐销售折扣'],['recommended_price','推荐销售价格'],['raw_quote','原始报价聊天记录文本']
 ];
 let copySelection = new Set(COPY_FIELDS_DEFAULT); // 只保存在当前页面内存中，不写入本地存储。
+const COPY_FIELD_LABELS = Object.fromEntries(COPY_FIELDS);
+let copyFieldOrder = [...COPY_FIELDS_DEFAULT, ...COPY_FIELDS.map(([key])=>key).filter(key=>!COPY_FIELDS_DEFAULT.includes(key))]; // 当前运行期间的复制字段顺序，可用上移/下移调整。
 let currentQuotes = [];
 let currentTab = 'search';
 let dbItems = [];
@@ -38,8 +40,19 @@ function switchTab(tab) {
 $$('[data-tab]').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
 
 function renderCopyFields() {
-  $('#copyFields').innerHTML=COPY_FIELDS.map(([key,label])=>`<label class="check"><input type="checkbox" data-copy-field="${key}" ${copySelection.has(key)?'checked':''}> ${label}</label>`).join('');
+  $('#copyFields').innerHTML=copyFieldOrder.map((key,index)=>{
+    const label=COPY_FIELD_LABELS[key]||key;
+    return `<div class="copy-field-row"><label class="check"><input type="checkbox" data-copy-field="${key}" ${copySelection.has(key)?'checked':''}> ${label}</label><span class="copy-order"><button type="button" class="secondary" data-copy-move="up" data-copy-key="${key}" ${index===0?'disabled':''} title="上移" aria-label="上移 ${label}">↑</button><button type="button" class="secondary" data-copy-move="down" data-copy-key="${key}" ${index===copyFieldOrder.length-1?'disabled':''} title="下移" aria-label="下移 ${label}">↓</button></span></div>`;
+  }).join('');
   $$('[data-copy-field]').forEach(c=>c.addEventListener('change',()=>c.checked?copySelection.add(c.dataset.copyField):copySelection.delete(c.dataset.copyField)));
+  $$('[data-copy-move]').forEach(btn=>btn.addEventListener('click',()=>moveCopyField(btn.dataset.copyKey,btn.dataset.copyMove)));
+}
+function moveCopyField(key,direction) {
+  const index=copyFieldOrder.indexOf(key);
+  const target=direction==='up'?index-1:index+1;
+  if(index<0||target<0||target>=copyFieldOrder.length)return;
+  [copyFieldOrder[index],copyFieldOrder[target]]=[copyFieldOrder[target],copyFieldOrder[index]];
+  renderCopyFields();
 }
 renderCopyFields();
 
@@ -60,15 +73,17 @@ async function searchQuotes() {
 }
 window.copyQuote=async function(id) {
   const q=currentQuotes.find(x=>x.id===id); if(!q)return;
-  const labels={product_code:'货号',product_name:'名称',market_price:'原价/市场价',purchase_price:'采购价格',discount:'折扣',discount_factor:'折扣系数',lead_time:'货期',salesperson:'报价人',quote_date:'报价日期',recommended_discount:'推荐销售折扣',recommended_price:'推荐销售价格',raw_quote:'原始报价聊天记录'};
-  const lines=COPY_FIELDS.filter(([key])=>copySelection.has(key)).map(([key])=>{
-    let v=q[key]??''; if(key==='quote_date')v=String(v).replaceAll('-','/');
-    return v!==''?`${labels[key]}：${v}`:'';
+  const lines=copyFieldOrder.filter(key=>copySelection.has(key)).map(key=>{
+    let v=String(q[key]??'');
+    if(key==='quote_date')v=v.replaceAll('-','/');
+    // 复制结果必须单行：英文冒号、冒号后不留空格；字段值内部的换行/连续空白压缩为单个空格。
+    v=v.replace(/\s+/g,' ').trim();
+    return v!==''?`${COPY_FIELD_LABELS[key]||key}:${v}`:'';
   }).filter(Boolean);
   if(!lines.length){toast('请至少选择一个复制字段',true);return;}
-  const text=lines.join('\n\n');
+  const text=lines.join('  ');
   try { await navigator.clipboard.writeText(text); toast('复制成功'); }
-  catch(e){ try { const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();toast('复制成功'); } catch { toast('复制失败',true); } }
+  catch(e){ try { const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();const ok=document.execCommand('copy');t.remove();if(ok) toast('复制成功'); else toast('复制失败',true); } catch { toast('复制失败',true); } }
 };
 window.showHistory=async function(encodedCode){
   // 使用页面内弹窗展示历史，避免异步请求完成后 window.open 被浏览器拦截。

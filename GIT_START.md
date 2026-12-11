@@ -5,23 +5,15 @@ The project archive already contains a valid, independent local Git repository:
 - Branch: `main`
 - Initial commit: `Initial BJ261211 source baseline`
 - Working tree: clean at package creation
-- Remote: not configured yet
+- Remote: `origin` configured for `BJ261211`; `main` has been pushed; repository privacy must be confirmed
 
 The old repository `quote-lookup-desktop` is not connected or modified.
 
-## Connect a new GitHub repository
+## Remote status
 
-1. Create a new **private** empty GitHub repository named `BJ261211`.
-2. Do not initialize it with a README, license, or `.gitignore`; those files are already in this project.
-3. Open Terminal in the extracted `BJ261211` folder and run:
+The repository is already connected to `origin`. Do not run `git remote add origin` again. Verify the current URL with `git remote -v`; do not use the old repository URL. If the remote must be changed, obtain explicit authorization first.
 
-```bash
-git status --short
-git remote add origin <NEW_PRIVATE_REPOSITORY_URL>
-git push -u origin main
-```
-
-The first command should show no changes. Replace the placeholder with the URL of the new private repository. Do not use the old repository URL.
+Before further pushes, confirm that the GitHub repository is private and that the local commit identity is correct.
 
 ## Ongoing changes
 

@@ -22,10 +22,17 @@ class QuoteEdit(BaseModel):
 
 @router.get('/search')
 def search(codes: str):
-    parts=[x.strip() for x in codes.replace(';',',').replace('，',',').replace('；',',').split(',')]
-    parts=[x for x in parts if x]
-    result=latest_quotes(parts[:200])
-    return [{'requested_code':c,'quote':q} for c,q in zip(parts[:200],result)]
+    """当前版本仅支持单个货号查询。
+
+    参数名 codes 保留以兼容现有前端；多货号显示规则尚未确认，因此先明确
+    拒绝常见分隔符，避免把多个货号误当成一个货号查询。
+    """
+    code=codes.strip()
+    if not code:
+        return []
+    if any(sep in code for sep in ('\n','\r','\t',',','，',';','；')):
+        raise HTTPException(400,'当前仅支持单个货号查询，请分开查询')
+    return [{'requested_code':code,'quote':latest_quotes([code])[0]}]
 
 @router.get('/history/{code}')
 def get_history(code:str): return history(code)

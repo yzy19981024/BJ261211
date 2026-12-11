@@ -144,13 +144,14 @@ def init_db():
             # 仅在一方缺失时推算；两方均有值时不做任何操作。
             if factor is None and price and purchase is not None:
                 factor = purchase / price
-            if (row["purchase_price"] in (None, "")) and factor is not None and price is not None:
+            # 市场价为 0 时视为不可推算，保留采购价原值；与 pricing.py 保持一致。
+            if (row["purchase_price"] in (None, "")) and factor is not None and price not in (None, 0):
                 purchase = price * factor
                 db.execute("UPDATE quotes SET purchase_price=? WHERE id=?", (_fmt(purchase), row["id"]))
             rec = None
             if factor is not None:
                 rec = 0.60 if factor <= 0.52 else min(factor + 0.05, 1.0)
-            rec_price = _fmt(price * rec) if price is not None and rec is not None else ""
+            rec_price = _fmt(price * rec) if price not in (None, 0) and rec is not None else ""
             if row["discount_factor"] is None or row["recommended_discount_factor"] is None or row["discount"] in (None, "") or row["recommended_discount"] in (None, ""):
                 db.execute("UPDATE quotes SET discount=CASE WHEN discount IS NULL OR discount='' THEN ? ELSE discount END, discount_factor=COALESCE(discount_factor,?), recommended_discount_factor=COALESCE(recommended_discount_factor,?), recommended_discount=?, recommended_price=? WHERE id=?",
                            (_fmt(factor*100) + "折" if factor is not None else "", factor, rec, _fmt(rec*100) + "折" if rec is not None else "", rec_price, row["id"]))

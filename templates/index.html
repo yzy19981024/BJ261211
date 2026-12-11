@@ -6,9 +6,9 @@
 <button data-tab="search" class="active">报价查询</button><button data-tab="batches">Excel 上传管理</button><button data-tab="database">数据库管理</button>
 </nav></div></header>
 <main>
-<section id="search" class="panel"><div class="section-head"><div><h2>报价查询</h2><p class="muted">支持多个货号，使用换行、逗号或分号分隔。</p></div></div>
-<textarea id="codes" placeholder="请输入一个或多个货号"></textarea><button id="searchBtn">查询报价</button>
-<div class="copy-settings"><div class="section-head"><b>一键复制字段设置</b><span class="muted">本次软件运行期间有效，关闭后恢复默认</span></div><div id="copyFields" class="check-grid"></div></div>
+<section id="search" class="panel"><div class="section-head"><div><h2>报价查询</h2><p class="muted">当前仅支持单个货号精确查询，多货号查询暂缓。</p></div></div>
+<textarea id="codes" placeholder="请输入单个货号"></textarea><button id="searchBtn">查询报价</button>
+<div class="copy-settings"><div class="section-head"><b>一键复制字段设置</b><span class="muted">勾选字段并用 ↑/↓ 调整顺序；设置仅在本次运行期间有效</span></div><div id="copyFields" class="check-grid"></div></div>
 <div id="results"></div></section>
 <section id="batches" class="panel hidden"><h2>Excel 上传管理</h2><p class="muted">这里删除上传记录只会隐藏记录，不会删除数据库报价。需要永久删除报价，请前往“数据库管理”。</p>
 <div class="upload-row"><input type="file" id="excel" accept=".xlsx,.xlsm"><button id="uploadBtn">上传 Excel</button><a href="/api/database/template">下载标准导入模板</a></div><div id="uploadMsg" class="muted"></div><div id="batchesList"></div></section>

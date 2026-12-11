@@ -23,6 +23,21 @@ class PricingRulesTest(unittest.TestCase):
         self.assertEqual(d['discount_factor'],0.60)
         self.assertEqual(d['discount'],'60折')
 
+    def test_zero_market_price_does_not_infer_purchase_or_recommended_price(self):
+        # 市场价为 0 时只保留原始输入，不补算采购价，也不生成推荐销售价格。
+        d=normalize_quote({'market_price':'0','discount':'52折','purchase_price':''})
+        self.assertEqual(d['purchase_price'],'')
+        self.assertEqual(d['discount_factor'],0.52)
+        self.assertEqual(d['recommended_discount_factor'],0.60)
+        self.assertEqual(d['recommended_price'],'')
+
+    def test_unparseable_purchase_price_is_preserved(self):
+        # “面议”等无法解析的采购价不能被市场价×系数覆盖。
+        d=normalize_quote({'market_price':'1000','discount':'52折','purchase_price':'面议'})
+        self.assertEqual(d['purchase_price'],'面议')
+        self.assertEqual(d['discount_factor'],0.52)
+        self.assertEqual(d['recommended_price'],'600')
+
     def test_recommended_discount_cap(self):
         d=normalize_quote({'market_price':'100','discount_factor':0.98})
         self.assertEqual(d['recommended_discount_factor'],1.0)
