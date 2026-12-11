@@ -34,6 +34,7 @@ Updated: 2026-12-11
 - Windows CI fix: `requirements*.txt` comments are ASCII-only to avoid pip cp1252 decode failures; dependency versions are unchanged.
 - Windows batch entrypoints now set `chcp 65001`, `PYTHONUTF8=1`, and `PYTHONIOENCODING=utf-8` to avoid cp1252 output errors.
 - macOS build now ad-hoc signs the full app bundle and verifies it; `--collect-all PySide6` was removed to avoid the nested Assistant.app signing loop. Local `codesign --verify --deep --strict` passed; DMG creation cannot be tested under the local sandbox and must run in CI/normal macOS.
+- macOS DMG creation now retries `hdiutil: Resource busy` up to 5 times with HFS+ and a CI-unique volume name.
 - Verification: 7/7 unit tests passed; `pip check` passed; exact/fuzzy query checks against a temporary database passed; settings JSON/media API tested with a temporary data directory; 20-row pagination and backup deletion tested against a temporary database; quote-sheet xlsx export workbook verified against a temporary server; Python/JavaScript syntax passed; macOS app built, signed, and started in a temp-HOME smoke test. The latest UI/quote-sheet changes still need a package rebuild and interactive verification (clipboard/download/background media/quote sheet).
 
 ## Verified environment (2026-12-11)
