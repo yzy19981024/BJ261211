@@ -58,6 +58,7 @@
 - 2026-12-11 迭代：改为单货号查询（输入框保持原大小）；市场价为 0 不补算采购价/推荐价（含旧库回填条件）；保留无法解析的采购价原文；复制改为 `参数名:参数值` 单行、字段间两个空格，支持 ↑/↓ 排序；macOS 启动脚本已设为可执行，`.gitignore` 已补 WAL/SHM/.env。本地 Python 3.12.12 `.venv` 安装 runtime 依赖；7/7 单元测试、`pip check`、`app.main` 导入、Python/JavaScript 语法检查均通过；未启动应用/数据库。
 - 2026-12-11 构建修复：`requirements*.txt` 注释改为 ASCII，解决 Windows pip 以 cp1252 读取时的 `UnicodeDecodeError`；依赖版本未变。
 - 2026-12-11 构建修复：Windows 批处理统一设置 `chcp 65001`、`PYTHONUTF8=1`、`PYTHONIOENCODING=utf-8`，解决中文输出时的 `UnicodeEncodeError`。
+- 2026-12-11 macOS 构建修复：`build_mac.sh` 加 `--codesign-identity "-"` 并校验 bundle；移除 `--collect-all PySide6`，避免 Assistant.app 符号链接循环。本地已构建并通过 `codesign --verify --deep --strict`；DMG 需在 CI/非沙箱 macOS 生成。当前为 ad-hoc 签名，未公证，首次打开仍需 `xattr` 或“仍要打开”。
 - 新项目包尚未在 Mac/Windows 原生环境完成实机运行和打包验收。
 - 本地 Git 仓库为 `main` 分支；`origin` 已配置并已推送；远程仓库是否私有待确认；尚无版本 Tag。
 

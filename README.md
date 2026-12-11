@@ -76,6 +76,16 @@
 
 桌面包由 PyInstaller 封装 Python 和 Qt 运行环境。最终安装包必须在对应系统实际运行验收；CI 绿色或产物存在不等于实机验收完成。当前交付的是源码项目包，不宣称已生成新的 DMG/EXE。
 
+### macOS 首次打开
+
+当前 macOS 包使用 ad-hoc 签名，未做 Apple Developer ID 公证。DMG 从浏览器下载后仍带 quarantine，首次打开可能提示“未验证的开发者”或“已损坏”。将 `BJ261211.app` 拖到“应用程序”后，在终端执行：
+
+```bash
+xattr -dr com.apple.quarantine /Applications/BJ261211.app
+```
+
+再打开应用；也可在“系统设置 → 隐私与安全性”中选择“仍要打开”。彻底免提示需要 Apple Developer ID 证书和 notarization。
+
 ## 5. 数据目录
 
 桌面版和浏览器启动脚本沿用既有稳定目录，便于新程序继续读取原有本地数据库：

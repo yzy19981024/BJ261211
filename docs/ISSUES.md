@@ -22,6 +22,7 @@
 - ISSUE-015 `[pending-user]` [PROJECT_STATE.md](../PROJECT_STATE.md#L38)：V1.1 开发标准/V1.0 验收目录未随包提供，无法核对验收状态。
 - ISSUE-017 `[pending-user]` [app.js](../static/app.js#L88-L104)：历史弹窗只展示部分字段；“完整历史报价”是否要求展示全部字段待确认。
 - ISSUE-018 `[pending-user]` `origin` 已配置并推送，但远程仓库是否私有、提交身份是否保留占位身份待确认。
+- ISSUE-023 `[pending-user]` macOS 目前只有 ad-hoc 签名，未做 Apple Developer ID 公证；首次打开仍需清除 quarantine 或“仍要打开”。彻底免提示需要 Developer ID 证书和 notarization。
 
 ## Fixed
 
@@ -35,3 +36,4 @@
 - ISSUE-019 `[fixed]` [index.html](../templates/index.html#L9-L11)、[style.css](../static/style.css#L1)：输入框恢复原有高度，仅取消多货号识别。
 - ISSUE-020 `[fixed]` [requirements.txt](../requirements.txt)、[requirements-desktop.txt](../requirements-desktop.txt)：中文注释导致 Windows pip 以 cp1252 读取时报 `UnicodeDecodeError`；已改为 ASCII 注释，依赖版本未变。
 - ISSUE-021 `[fixed]` [build_windows.bat](../build_windows.bat#L1-L6)、[check_environment.bat](../check_environment.bat#L1-L6)、[start_windows.bat](../start_windows.bat#L1-L6)：Windows 控制台/管道以 cp1252 输出中文时报 `UnicodeEncodeError`；已统一设置 `chcp 65001`、`PYTHONUTF8=1`、`PYTHONIOENCODING=utf-8`。
+- ISSUE-022 `[fixed]` [build_mac.sh](../build_mac.sh#L10-L31)：macOS `.app` 只有主可执行文件的 ad-hoc 签名，bundle 封印不完整，下载后报“已损坏”；已加 `--codesign-identity "-"`、移除 `--collect-all PySide6`（避免 Assistant.app 符号链接循环），并在构建后执行 `codesign --verify --deep --strict`。
