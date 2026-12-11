@@ -14,7 +14,7 @@ from app.routes import imports, quotes
 from app.routes.database import router as database_router
 
 APP_VERSION = "1.0.0"
-app = FastAPI(title="报价小管家", version=APP_VERSION)
+app = FastAPI(title="一方报价管理系统", version=APP_VERSION)
 
 # 前端静态文件和模板位于源码目录/打包资源目录，不放入用户数据目录。
 app.mount("/static", StaticFiles(directory=str(APP_DIR / "static")), name="static")
@@ -34,7 +34,7 @@ def startup() -> None:
 @app.get("/health")
 def health() -> dict:
     """独立健康检查，不依赖首页模板渲染。"""
-    return {"ok": True, "app": "报价小管家", "version": APP_VERSION}
+    return {"ok": True, "app": "一方报价管理系统", "version": APP_VERSION}
 
 
 @app.get("/", response_class=HTMLResponse)

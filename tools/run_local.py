@@ -37,7 +37,7 @@ def main() -> int:
                 with urllib.request.urlopen(url + "/health", timeout=0.5) as response:
                     if response.status == 200:
                         webbrowser.open(url)
-                        print(f"报价小管家已启动：{url}")
+                        print(f"一方报价管理系统已启动：{url}")
                         print("关闭此终端或按 Ctrl+C 将停止本地服务。")
                         return process.wait()
             except Exception:

@@ -3,7 +3,8 @@ from pydantic import BaseModel
 from typing import Optional
 from app.database import connect, backup_database
 from app.services.pricing import normalize_quote
-from app.services.quote_service import latest_quotes, history
+from app.services.quote_service import latest_quotes, fuzzy_quotes, history
+import re
 
 router = APIRouter(prefix='/api/quotes', tags=['报价查询'])
 
@@ -21,18 +22,37 @@ class QuoteEdit(BaseModel):
     raw_quote: str = ''
 
 @router.get('/search')
-def search(codes: str):
-    """当前版本仅支持单个货号查询。
+def search(codes: str = '', mode: str = 'exact'):
+    """多货号精确查询或单关键词模糊查询。
 
-    参数名 codes 保留以兼容现有前端；多货号显示规则尚未确认，因此先明确
-    拒绝常见分隔符，避免把多个货号误当成一个货号查询。
+    exact：按分隔符拆分货号，去重并保持顺序，返回每个货号最新一条报价。
+    fuzzy：只搜索货号/名称，每个货号只保留最新命中记录，最多 10 条。
     """
-    code=codes.strip()
-    if not code:
-        return []
-    if any(sep in code for sep in ('\n','\r','\t',',','，',';','；')):
-        raise HTTPException(400,'当前仅支持单个货号查询，请分开查询')
-    return [{'requested_code':code,'quote':latest_quotes([code])[0]}]
+    mode = (mode or 'exact').lower()
+    if mode not in ('exact', 'fuzzy'):
+        raise HTTPException(400, '未知查询模式')
+    raw = (codes or '').strip()
+
+    if mode == 'fuzzy':
+        if not raw:
+            return []
+        if len(raw) > 100:
+            raise HTTPException(400, '模糊查询关键词最长 100 个字符')
+        return [
+            {'requested_code': item['product_code'], 'quote': item}
+            for item in fuzzy_quotes(raw, limit=10)
+        ]
+
+    parts = [x.strip() for x in re.split(r'[,，;；\n\r\t]+', raw)]
+    parts = [x for x in parts if x]
+    codes_list = list(dict.fromkeys(parts))  # 去重但保持输入顺序
+    if len(codes_list) > 200:
+        raise HTTPException(400, '单次最多查询 200 个货号')
+    result = latest_quotes(codes_list)
+    return [
+        {'requested_code': code, 'quote': quote}
+        for code, quote in zip(codes_list, result)
+    ]
 
 @router.get('/history/{code}')
 def get_history(code:str): return history(code)

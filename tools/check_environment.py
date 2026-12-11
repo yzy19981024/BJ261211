@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""报价小管家环境检查与修复脚本。
+"""一方报价管理系统环境检查与修复脚本。
 
 日常功能更新不需要运行本脚本。只有环境/依赖报错、首次部署或准备桌面构建时，
 才运行一次。默认只检查；增加 --repair 才会按锁定版本安装/校正依赖。
@@ -77,7 +77,7 @@ def inspect_environment(desktop: bool) -> list[str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="检查或修复报价小管家运行/桌面构建环境")
+    parser = argparse.ArgumentParser(description="检查或修复一方报价管理系统运行/桌面构建环境")
     parser.add_argument("--check", action="store_true", help="只检查当前环境，不安装或修改依赖")
     parser.add_argument("--repair", action="store_true", help="按项目锁定依赖自动安装/校正")
     parser.add_argument("--desktop", action="store_true", help="同时检查/安装 PySide6 与 PyInstaller")

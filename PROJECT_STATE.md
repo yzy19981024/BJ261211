@@ -19,7 +19,10 @@ Updated: 2026-12-11
 - Local Git repository on `main`; `origin` is configured and `main` has been pushed; no release tag yet.
 
 ## Recent changes (2026-12-11)
-- Multi-code query disabled for now: API accepts one product code and rejects common multi-code separators; the UI keeps the original textarea size but queries one code.
+- Multi-code exact query and single-keyword fuzzy query are enabled; fuzzy searches only product code/name, keeps the latest matching record per code, and returns at most 10 codes.
+- Desktop shell now enables JS clipboard access and handles Qt WebEngine downloads with a save dialog; Excel export uses a direct download URL instead of a blob.
+- Query results are multiple cards; all share copy-field settings and each card shows a copy preview.
+- Display name changed to `一方报价管理系统`; internal package name and user data directory remain unchanged.
 - Market price 0 no longer infers purchase price or recommended price (including the legacy backfill condition); unparseable purchase text is preserved.
 - Copy text uses `参数名:参数值` fields on a single line separated by two spaces; copy fields can be reordered with up/down buttons.
 - Added two pricing-rule tests (market price 0, unparseable purchase price).
@@ -27,13 +30,14 @@ Updated: 2026-12-11
 - Windows CI fix: `requirements*.txt` comments are ASCII-only to avoid pip cp1252 decode failures; dependency versions are unchanged.
 - Windows batch entrypoints now set `chcp 65001`, `PYTHONUTF8=1`, and `PYTHONIOENCODING=utf-8` to avoid cp1252 output errors.
 - macOS build now ad-hoc signs the full app bundle and verifies it; `--collect-all PySide6` was removed to avoid the nested Assistant.app signing loop. Local `codesign --verify --deep --strict` passed; DMG creation cannot be tested under the local sandbox and must run in CI/normal macOS.
-- Verification in this iteration: Python 3.12.12 `.venv` with runtime requirements; 7/7 unit tests passed; `pip check` passed; app import passed; Python/JavaScript syntax checks passed. The app/server and database were not started.
+- Verification: 7/7 unit tests passed; `pip check` passed; exact/fuzzy query checks against a temporary database passed; Python/JavaScript syntax passed; macOS app built, signed, and started in a temp-HOME smoke test. Interactive clipboard/download behavior still needs user verification in the packaged app.
 
 ## Verified environment (2026-12-11)
 - Python 3.12.12, project `.venv`, runtime requirements installed.
 - fastapi 0.167.0; starlette 1.10.0; pydantic 2.14.4; uvicorn 0.56.0; openpyxl 3.1.5; python-multipart 0.0.34; jinja2 3.1.6.
 - `pip check` passed; 7/7 pricing/Excel unit tests passed; `app.main` import passed.
 - Desktop build dependencies (PySide6/PyInstaller) are not installed in this `.venv`; install `requirements-desktop.txt` or run `check_environment.command` before a local Mac build.
+- 2026-12-11: macOS Intel (x86_64) packaged app launched successfully (user-confirmed). Environment/build configuration is now locked; do not re-read or modify non-business environment/build files unless a problem, dependency change, or release requires it.
 
 ## Important limitations
 - The previous package's Git metadata was incomplete; it has been replaced by a newly initialized repository and a real initial commit.

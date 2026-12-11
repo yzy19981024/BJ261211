@@ -1,4 +1,4 @@
-#define MyAppName "BJ261211"
+#define MyAppName "一方报价管理系统"
 #define MyAppVersion "1.0.0"
 [Setup]
 AppId={{C68D4E8B-7E8B-4C5D-A8D8-BA0A10000001}}
@@ -17,7 +17,7 @@ Uninstallable=yes
 [Files]
 Source: "dist\BJ261211\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs
 [Icons]
-Name: "{group}\BJ261211"; Filename: "{app}\BJ261211.exe"
-Name: "{autodesktop}\BJ261211"; Filename: "{app}\BJ261211.exe"
+Name: "{group}\一方报价管理系统"; Filename: "{app}\BJ261211.exe"
+Name: "{autodesktop}\一方报价管理系统"; Filename: "{app}\BJ261211.exe"
 [Run]
-Filename: "{app}\BJ261211.exe"; Description: "Launch BJ261211"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\BJ261211.exe"; Description: "启动一方报价管理系统"; Flags: postinstall nowait skipifsilent

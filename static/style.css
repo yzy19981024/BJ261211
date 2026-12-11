@@ -11,3 +11,11 @@
 .modal-card{width:min(900px,100%);max-height:85vh;overflow:auto;background:#fff;border-radius:12px;padding:20px;box-shadow:0 16px 48px #0003}
 .history-item{border-bottom:1px solid #e5eaf0;padding:14px 0}
 .history-meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* 查询模式与复制预览 */
+.search-modes{display:flex;gap:6px;margin:12px 0 0}
+.search-modes .mode{background:#e8eef7;color:#244365;margin:0}
+.search-modes .mode.active{background:#2864d9;color:#fff}
+.copy-preview{margin:10px 0 0;padding:8px 10px;border:1px solid #dbe4ef;border-radius:7px;background:#f8fafc}
+.copy-preview-label{font-size:12px;color:#718096;margin-bottom:4px}
+.copy-preview-text{font-size:13px;color:#24364c;white-space:pre-wrap;overflow-wrap:anywhere}

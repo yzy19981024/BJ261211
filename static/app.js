@@ -18,6 +18,7 @@ let copyFieldOrder = [...COPY_FIELDS_DEFAULT, ...COPY_FIELDS.map(([key])=>key).f
 let currentQuotes = [];
 let currentTab = 'search';
 let dbItems = [];
+let searchMode = 'exact';
 
 async function api(url, opts={}) {
   const r = await fetch(url, opts);
@@ -39,13 +40,30 @@ function switchTab(tab) {
 }
 $$('[data-tab]').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
 
+function setSearchMode(mode) {
+  searchMode = mode === 'fuzzy' ? 'fuzzy' : 'exact';
+  $$('[data-search-mode]').forEach(b=>b.classList.toggle('active',b.dataset.searchMode===searchMode));
+  const fuzzy = searchMode === 'fuzzy';
+  $('#searchHint').textContent = fuzzy
+    ? '模糊查询：只搜索货号/名称，输入一个关键词，最多显示 10 个货号。'
+    : '多货号精确查询：支持换行、逗号、分号，单次最多 200 个货号。';
+  $('#codes').placeholder = fuzzy ? '请输入一个关键词' : '请输入一个或多个货号';
+  currentQuotes = [];
+  $('#results').innerHTML = '';
+}
+$$('[data-search-mode]').forEach(b=>b.addEventListener('click',()=>setSearchMode(b.dataset.searchMode)));
+
 function renderCopyFields() {
   $('#copyFields').innerHTML=copyFieldOrder.map((key,index)=>{
     const label=COPY_FIELD_LABELS[key]||key;
     return `<div class="copy-field-row"><label class="check"><input type="checkbox" data-copy-field="${key}" ${copySelection.has(key)?'checked':''}> ${label}</label><span class="copy-order"><button type="button" class="secondary" data-copy-move="up" data-copy-key="${key}" ${index===0?'disabled':''} title="上移" aria-label="上移 ${label}">↑</button><button type="button" class="secondary" data-copy-move="down" data-copy-key="${key}" ${index===copyFieldOrder.length-1?'disabled':''} title="下移" aria-label="下移 ${label}">↓</button></span></div>`;
   }).join('');
-  $$('[data-copy-field]').forEach(c=>c.addEventListener('change',()=>c.checked?copySelection.add(c.dataset.copyField):copySelection.delete(c.dataset.copyField)));
+  $$('[data-copy-field]').forEach(c=>c.addEventListener('change',()=>{
+    c.checked?copySelection.add(c.dataset.copyField):copySelection.delete(c.dataset.copyField);
+    renderCopyPreviews();
+  }));
   $$('[data-copy-move]').forEach(btn=>btn.addEventListener('click',()=>moveCopyField(btn.dataset.copyKey,btn.dataset.copyMove)));
+  renderCopyPreviews();
 }
 function moveCopyField(key,direction) {
   const index=copyFieldOrder.indexOf(key);
@@ -54,34 +72,52 @@ function moveCopyField(key,direction) {
   [copyFieldOrder[index],copyFieldOrder[target]]=[copyFieldOrder[target],copyFieldOrder[index]];
   renderCopyFields();
 }
+function selectedCopyKeys() {
+  return copyFieldOrder.filter(key=>copySelection.has(key));
+}
+function buildCopyText(q) {
+  // 复制结果必须单行：英文冒号、冒号后不留空格；字段值内部的换行/连续空白压缩为单个空格。
+  return selectedCopyKeys().map(key=>{
+    let v=String(q[key]??'');
+    if(key==='quote_date')v=v.replaceAll('-','/');
+    v=v.replace(/\s+/g,' ').trim();
+    return v!==''?`${COPY_FIELD_LABELS[key]||key}:${v}`:'';
+  }).filter(Boolean).join('  ');
+}
+function copyPreviewText(q) {
+  if(!selectedCopyKeys().length)return '未选择复制字段';
+  return buildCopyText(q) || '所选字段无内容';
+}
+function renderCopyPreviews() {
+  $$('[data-copy-preview]').forEach(el=>{
+    const q=currentQuotes.find(x=>String(x.id)===el.dataset.copyPreview);
+    el.textContent=q?copyPreviewText(q):'';
+  });
+}
 renderCopyFields();
 
 $('#searchBtn').onclick=searchQuotes;
 async function searchQuotes() {
   try {
-    const d=await api('/api/quotes/search?codes='+encodeURIComponent($('#codes').value));
+    const d=await api(`/api/quotes/search?mode=${searchMode}&codes=${encodeURIComponent($('#codes').value)}`);
     currentQuotes=d.map(x=>x.quote).filter(Boolean);
     $('#results').innerHTML=d.map(x=>{
       const q=x.quote;
       if(!q) return `<div class="item">货号 ${esc(x.requested_code)}：暂无报价</div>`;
       const high=Number(q.recommended_discount_factor)>0.9;
       return `<article class="item quote-card"><div class="section-head"><div><h3>${esc(q.product_code)} ${q.product_name?`· ${esc(q.product_name)}`:''}</h3><span class="muted">${q.source_type==='manual'?'手动新增':'Excel 数据'} · ${esc(q.quote_date)}</span></div><div><button onclick="copyQuote(${q.id})">一键复制</button><button class="secondary" onclick="showHistory('${encodeURIComponent(q.product_code)}')">历史报价</button></div></div>
+      <div class="copy-preview"><div class="copy-preview-label">复制预览</div><div class="copy-preview-text" data-copy-preview="${q.id}"></div></div>
       <div class="quote-grid"><div>原价/市场价<strong>${esc(q.market_price)}</strong></div><div>采购价格<strong>${esc(q.purchase_price)}</strong></div><div>折扣<strong>${esc(q.discount)}</strong></div><div>折扣系数<strong>${esc(q.discount_factor)}</strong></div><div>货期<strong>${esc(q.lead_time)}</strong></div><div>报价人<strong>${esc(q.salesperson)}</strong></div><div class="${high?'highlight':''}">推荐销售折扣<strong>${esc(q.recommended_discount)}</strong></div><div class="${high?'highlight':''}">推荐销售价格<strong>${esc(q.recommended_price)}</strong></div></div>
       ${q.raw_quote?`<details><summary>查看原始报价聊天记录</summary><div class="raw">${esc(q.raw_quote)}</div></details>`:''}</article>`;
-    }).join('')||'<p class="muted">请输入货号后查询。</p>';
+    }).join('')||`<p class="muted">${searchMode==='fuzzy'?'请输入一个关键词后查询。':'请输入货号后查询。'}</p>`;
+    renderCopyPreviews();
   } catch(e){ toast(e.message,true); }
 }
 window.copyQuote=async function(id) {
   const q=currentQuotes.find(x=>x.id===id); if(!q)return;
-  const lines=copyFieldOrder.filter(key=>copySelection.has(key)).map(key=>{
-    let v=String(q[key]??'');
-    if(key==='quote_date')v=v.replaceAll('-','/');
-    // 复制结果必须单行：英文冒号、冒号后不留空格；字段值内部的换行/连续空白压缩为单个空格。
-    v=v.replace(/\s+/g,' ').trim();
-    return v!==''?`${COPY_FIELD_LABELS[key]||key}:${v}`:'';
-  }).filter(Boolean);
-  if(!lines.length){toast('请至少选择一个复制字段',true);return;}
-  const text=lines.join('  ');
+  if(!selectedCopyKeys().length){toast('请至少选择一个复制字段',true);return;}
+  const text=buildCopyText(q);
+  if(!text){toast('所选字段无内容',true);return;}
   try { await navigator.clipboard.writeText(text); toast('复制成功'); }
   catch(e){ try { const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();const ok=document.execCommand('copy');t.remove();if(ok) toast('复制成功'); else toast('复制失败',true); } catch { toast('复制失败',true); } }
 };
@@ -189,12 +225,17 @@ async function loadSources(){
 window.restoreBatch=async id=>{try{await api(`/api/batches/${id}/restore`,{method:'POST'});loadSources();loadBatches();toast('已恢复上传记录')}catch(e){toast(e.message,true)}};
 window.purgeBatch=async(id,count)=>{if(!confirm(`即将永久删除该批次的 ${count} 条报价数据。系统会先自动备份，来源记录保留。确认继续？`))return;try{const d=await api(`/api/batches/${id}/data`,{method:'DELETE'});loadSources();loadDatabase();toast(`已删除 ${d.deleted_quotes} 条报价`)}catch(e){toast('删除失败：'+e.message,true)}};
 $('#exportScope').onchange=()=>$('#exportBatch').classList.toggle('hidden',$('#exportScope').value!=='batch');
-$('#exportBtn').onclick=async()=>{
+$('#exportBtn').onclick=()=>{
   const scope=$('#exportScope').value;let url='/api/database/export?scope='+scope;
   if(scope==='filtered')url+='&q='+encodeURIComponent($('#dbSearch').value)+'&source='+encodeURIComponent($('#sourceFilter').value);
-  if(scope==='batch')url+='&batch_id='+$('#exportBatch').value;
+  if(scope==='batch'){
+    if(!$('#exportBatch').value){toast('请先选择导出批次',true);return;}
+    url+='&batch_id='+$('#exportBatch').value;
+  }
   if(scope==='selected'){const ids=$$('[data-row-id]:checked').map(x=>x.dataset.rowId);if(!ids.length){toast('请先勾选要导出的数据',true);return;}url+='&ids='+ids.join(',');}
-  try{const blob=await api(url);const a=document.createElement('a');const u=URL.createObjectURL(blob);a.href=u;a.download='报价数据库导出.xlsx';a.click();URL.revokeObjectURL(u);toast('Excel 导出成功')}catch(e){toast('导出失败：'+e.message,true)}
+  // 直接交给浏览器/Qt WebEngine 发起下载，避免 blob 在桌面版中不触发 downloadRequested。
+  const a=document.createElement('a');a.href=url;a.download='报价数据库导出.xlsx';document.body.appendChild(a);a.click();a.remove();
+  toast('已发起导出，请在保存对话框中选择保存位置');
 };
 loadBatches();
 

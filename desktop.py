@@ -49,14 +49,15 @@ user_database = DATA_HOME / "quotes.db"
 if not user_database.exists() and seed_database.exists():
     shutil.copy2(seed_database, user_database)
 
-from PySide6.QtCore import QUrl  # noqa: E402
-from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox  # noqa: E402
+from PySide6.QtCore import QStandardPaths, QUrl  # noqa: E402
+from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow, QMessageBox  # noqa: E402
+from PySide6.QtWebEngineCore import QWebEngineSettings  # noqa: E402
 from PySide6.QtWebEngineWidgets import QWebEngineView  # noqa: E402
 import uvicorn  # noqa: E402
 from app.main import app  # noqa: E402
 
 
-APP_NAME = "报价小管家"
+APP_NAME = "一方报价管理系统"
 
 
 def free_port() -> int:
@@ -102,8 +103,34 @@ class MainWindow(QMainWindow):
         self.resize(1450, 950)
         self.setMinimumSize(900, 650)
         self.view = QWebEngineView(self)
+        # 桌面版需要允许 JS 读写剪贴板，否则一键复制在 Qt WebEngine 中会被拒绝。
+        self.view.settings().setAttribute(
+            QWebEngineSettings.WebAttribute.JavascriptCanAccessClipboard, True
+        )
+        # Qt WebEngine 不会自动下载；模板和 Excel 导出必须显式接受下载请求。
+        self.view.page().profile().downloadRequested.connect(self._on_download_requested)
         self.view.setUrl(QUrl(f"http://127.0.0.1:{port}"))
         self.setCentralWidget(self.view)
+
+    def _on_download_requested(self, download) -> None:
+        """为模板/导出等下载弹出保存对话框，再交给 Qt WebEngine 保存。"""
+        suggested = download.suggestedFileName() or "download.xlsx"
+        download_dir = QStandardPaths.writableLocation(
+            QStandardPaths.StandardLocation.DownloadLocation
+        ) or str(Path.home() / "Downloads")
+        target, _ = QFileDialog.getSaveFileName(
+            self,
+            "保存文件",
+            str(Path(download_dir) / suggested),
+            "Excel 文件 (*.xlsx);;所有文件 (*)",
+        )
+        if not target:
+            download.cancel()
+            return
+        target_path = Path(target)
+        download.setDownloadDirectory(str(target_path.parent))
+        download.setDownloadFileName(target_path.name)
+        download.accept()
 
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt 固定方法名
         self.server.stop()
