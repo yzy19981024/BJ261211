@@ -1,6 +1,9 @@
 @echo off
 REM 仅在 Windows 原生机器执行桌面构建；日常功能更新无需运行。
 setlocal
+chcp 65001 >nul
+set PYTHONUTF8=1
+set PYTHONIOENCODING=utf-8
 cd /d "%~dp0"
 if not exist ".venv\Scripts\python.exe" (
   echo 请先运行“check_environment.bat”准备桌面构建依赖。

@@ -40,6 +40,7 @@
 - PyInstaller：6.18.0
 - python-multipart 与 Jinja2 使用兼容版本范围，具体安装版本由环境检查脚本显示。
 - `requirements*.txt` 的注释保持 ASCII，避免 Windows pip 以 cp1252 读取时报 `UnicodeDecodeError`。
+- Windows 批处理入口统一设置 `chcp 65001`、`PYTHONUTF8=1`、`PYTHONIOENCODING=utf-8`，避免中文输出在 cp1252 控制台/管道中报 `UnicodeEncodeError`。
 
 核心版本来自此前项目运行/构建记录。未能从历史记录恢复的辅助依赖精确版本不伪造，保持兼容范围。
 

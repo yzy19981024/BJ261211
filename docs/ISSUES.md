@@ -34,3 +34,4 @@
 - ISSUE-008 `[fixed]` [.gitignore](../.gitignore#L1-L10)：已补 `*.db-wal`、`*.db-shm`、`.env`。
 - ISSUE-019 `[fixed]` [index.html](../templates/index.html#L9-L11)、[style.css](../static/style.css#L1)：输入框恢复原有高度，仅取消多货号识别。
 - ISSUE-020 `[fixed]` [requirements.txt](../requirements.txt)、[requirements-desktop.txt](../requirements-desktop.txt)：中文注释导致 Windows pip 以 cp1252 读取时报 `UnicodeDecodeError`；已改为 ASCII 注释，依赖版本未变。
+- ISSUE-021 `[fixed]` [build_windows.bat](../build_windows.bat#L1-L6)、[check_environment.bat](../check_environment.bat#L1-L6)、[start_windows.bat](../start_windows.bat#L1-L6)：Windows 控制台/管道以 cp1252 输出中文时报 `UnicodeEncodeError`；已统一设置 `chcp 65001`、`PYTHONUTF8=1`、`PYTHONIOENCODING=utf-8`。
